@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Palette "light" neutra per la UI generale (Impostazioni, app drawer, calendario, dialog)
+         — indipendente dalla dash OBD, che ormai ha colori propri letterali (vedi più sotto). -->
+    <color name="surface">#F3F3F1</color>
+    <color name="surfaceVariant">#E4E3E0</color>
+    <color name="onSurface">#1C1C1C</color>
+    <color name="onSurfaceVariant">#5C5B57</color>
+    <color name="primary">#2B5F8A</color>
+    <color name="onPrimary">#FFFFFF</color>
+    <color name="outline">#C7C5C0</color>
+    <color name="error">#B3261E</color>
+
+    <!-- "Chrome" stile CarPlay/Android Auto: sidebar e relative icone restano SEMPRE scure,
+         indipendentemente dal tema chiaro/scuro dell'app (come nel vero CarPlay/Android Auto,
+         dove la barra laterale non segue il tema del contenuto). Non sono attr di tema di
+         proposito: valore fisso, stessa entry sia in values/ sia in values-night/. -->
+    <color name="carChromeBackground">#141416</color>
+    <color name="carChromeIconBackground">#2A2A2E</color>
+    <color name="carChromeOnChrome">#FFFFFF</color>
+    <color name="carChromeOnChromeVariant">#A8A8AC</color>
+
+    <!-- Accento per il pulsante play/pause della card media (sempre su sfondo scuro,
+         indipendente dal tema — stesso principio del "chrome" sopra). -->
+    <color name="mediaAccent">#4FC3F7</color>
+
+    <!-- Dashboard OBD: entrambe le varianti (testo + colore di riempimento del "letterbox"
+         attorno all'immagine, campionato per-pixel dagli sfondi stessi — vedi obd_dashboard_bg_*)
+         sono SEMPRE disponibili come costanti letterali, non attr di tema: la pagina sceglie
+         esplicitamente quale usare (tema attivo, eventualmente invertito dal tap di anteprima —
+         vedi ObdDashboardFragment), non si affida alla risoluzione automatica day/night. -->
+    <color name="obdFieldTextLight">#000000</color>
+    <color name="obdFieldTextDark">#FFFFFF</color>
+    <color name="obdLetterboxFillLight">#AFA38B</color>
+    <color name="obdLetterboxFillDark">#000000</color>
+
+    <!-- Etichette della griglia CarPlay: il wallpaper sta dietro ai pulsanti su tutto lo
+         schermo, quindi il colore giusto dipende dalla luminanza dello sfondo SCELTO
+         dall'utente, non dal tema dell'app — vedi WallpaperLuminance/CarPlayHomeFragment. -->
+    <color name="carplayLabelOnDarkWallpaper">#FFFFFF</color>
+    <color name="carplayLabelOnLightWallpaper">#1A1A1A</color>
+</resources>

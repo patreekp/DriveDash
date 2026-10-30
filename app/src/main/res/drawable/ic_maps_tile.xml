@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="144dp" android:height="144dp"
+    android:viewportWidth="144" android:viewportHeight="144">
+    <!-- Icona "app" originale per la mappa integrata: sfondo colorato fisso (come una vera
+         app di mappe), non legata al tema — coerente con le icone reali delle altre app. -->
+    <path android:fillColor="#2E7D5B" android:pathData="M0,0h144v144h-144z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M72,24 C54.9,24 41,37.9 41,55 C41,78.5 72,120 72,120 C72,120 103,78.5 103,55 C103,37.9 89.1,24 72,24 Z M72,68 C64.8,68 59,62.2 59,55 C59,47.8 64.8,42 72,42 C79.2,42 85,47.8 85,55 C85,62.2 79.2,68 72,68 Z" />
+</vector>

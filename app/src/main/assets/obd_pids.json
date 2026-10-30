@@ -1,0 +1,150 @@
+[
+  {
+    "id": "fuel_rail_pressure",
+    "name": "Fuel rail pressure",
+    "mode": "01",
+    "pidHex": "23",
+    "responseByteCount": 2,
+    "formula": { "type": "linear", "bytes": 2, "scale": 10, "offset": 0 },
+    "unit": "kPa",
+    "min": 0,
+    "max": 655350,
+    "category": "fuel"
+  },
+  {
+    "id": "intake_pressure",
+    "name": "Intake manifold pressure",
+    "mode": "01",
+    "pidHex": "0B",
+    "responseByteCount": 1,
+    "formula": { "type": "linear", "bytes": 1, "scale": 1, "offset": 0 },
+    "unit": "kPa",
+    "min": 0,
+    "max": 255,
+    "category": "engine"
+  },
+  {
+    "id": "engine_load",
+    "name": "Engine load",
+    "mode": "01",
+    "pidHex": "04",
+    "responseByteCount": 1,
+    "formula": { "type": "linear", "bytes": 1, "scale": 0.3922, "offset": 0 },
+    "unit": "%",
+    "min": 0,
+    "max": 100,
+    "category": "engine"
+  },
+  {
+    "id": "maf_rate",
+    "name": "MAF air flow rate",
+    "mode": "01",
+    "pidHex": "10",
+    "responseByteCount": 2,
+    "formula": { "type": "linear", "bytes": 2, "scale": 0.01, "offset": 0 },
+    "unit": "g/s",
+    "min": 0,
+    "max": 655.35,
+    "category": "engine"
+  },
+  {
+    "id": "vehicle_speed",
+    "name": "Speed",
+    "mode": "01",
+    "pidHex": "0D",
+    "responseByteCount": 1,
+    "formula": { "type": "linear", "bytes": 1, "scale": 1, "offset": 0 },
+    "unit": "km/h",
+    "min": 0,
+    "max": 255,
+    "category": "engine"
+  },
+  {
+    "id": "engine_rpm",
+    "name": "Engine RPM",
+    "mode": "01",
+    "pidHex": "0C",
+    "responseByteCount": 2,
+    "formula": { "type": "linear", "bytes": 2, "scale": 0.25, "offset": 0 },
+    "unit": "rpm",
+    "min": 0,
+    "max": 16383.5,
+    "category": "engine"
+  },
+  {
+    "id": "ambient_air_temp",
+    "name": "Ambient air temperature",
+    "mode": "01",
+    "pidHex": "46",
+    "responseByteCount": 1,
+    "formula": { "type": "linear", "bytes": 1, "scale": 1, "offset": -40 },
+    "unit": "°C",
+    "min": -40,
+    "max": 215,
+    "category": "temperature"
+  },
+  {
+    "id": "oil_temp",
+    "name": "Engine oil temperature",
+    "mode": "01",
+    "pidHex": "5C",
+    "responseByteCount": 1,
+    "formula": { "type": "linear", "bytes": 1, "scale": 1, "offset": -40 },
+    "unit": "°C",
+    "min": -40,
+    "max": 215,
+    "category": "temperature"
+  },
+  {
+    "id": "coolant_temp",
+    "name": "Coolant temperature",
+    "mode": "01",
+    "pidHex": "05",
+    "responseByteCount": 1,
+    "formula": { "type": "linear", "bytes": 1, "scale": 1, "offset": -40 },
+    "unit": "°C",
+    "min": -40,
+    "max": 215,
+    "category": "temperature"
+  },
+  {
+    "id": "fuel_pressure",
+    "name": "Fuel pressure",
+    "mode": "01",
+    "pidHex": "0A",
+    "responseByteCount": 1,
+    "formula": { "type": "linear", "bytes": 1, "scale": 3, "offset": 0 },
+    "unit": "kPa",
+    "min": 0,
+    "max": 765,
+    "category": "fuel"
+  },
+  {
+    "id": "fuel_level",
+    "name": "Fuel level",
+    "mode": "01",
+    "pidHex": "2F",
+    "responseByteCount": 1,
+    "formula": { "type": "linear", "bytes": 1, "scale": 0.3922, "offset": 0 },
+    "unit": "%",
+    "min": 0,
+    "max": 100,
+    "category": "fuel"
+  },
+  {
+    "id": "gear",
+    "name": "Gear (estimated)",
+    "mode": null,
+    "pidHex": null,
+    "responseByteCount": 0,
+    "formula": {
+      "type": "computed",
+      "computedId": "gear_estimate",
+      "inputs": ["vehicle_speed", "engine_rpm"]
+    },
+    "unit": "",
+    "min": 0,
+    "max": 6,
+    "category": "computed"
+  }
+]

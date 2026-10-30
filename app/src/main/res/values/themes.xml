@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.DriveDash" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorOnPrimary">@color/onPrimary</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/onSurface</item>
+        <!-- Theme.MaterialComponents (M2) non fornisce questi due attr di default (sono
+             nativi solo di Theme.Material3): vanno dichiarati esplicitamente, altrimenti
+             ?attr/colorSurfaceVariant / colorOnSurfaceVariant falliscono a runtime
+             (InflateException) in ogni TextView/View che li referenzia. -->
+        <item name="colorSurfaceVariant">@color/surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/onSurfaceVariant</item>
+        <item name="colorError">@color/error</item>
+        <item name="android:windowBackground">@color/surface</item>
+        <item name="android:statusBarColor">@color/surface</item>
+        <item name="android:navigationBarColor">@color/surface</item>
+    </style>
+
+    <!-- Tema dell'Activity HOME: nessuna animazione di apertura/chiusura, per non violare
+         il requisito di avvio percepito come istantaneo. -->
+    <style name="Theme.DriveDash.Main" parent="Theme.DriveDash">
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowDisablePreview">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">false</item>
+    </style>
+
+    <style name="Theme.DriveDash.FullscreenDialog" parent="Theme.MaterialComponents.DayNight.Dialog">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/surface</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/onSurface</item>
+        <item name="colorPrimary">@color/primary</item>
+    </style>
+
+    <!-- Angoli arrotondati della copertina album nel widget musica (vedi mockCarPlayMusic.png). -->
+    <style name="ShapeAppearance.Music.AlbumArt" parent="ShapeAppearance.MaterialComponents.SmallComponent">
+        <item name="cornerSize">12dp</item>
+    </style>
+
+    <!-- Angoli arrotondati generici per anteprime/miniature (es. griglia sfondi CarPlay). -->
+    <style name="ShapeAppearance.Launcher.Thumbnail" parent="ShapeAppearance.MaterialComponents.SmallComponent">
+        <item name="cornerSize">10dp</item>
+    </style>
+
+    <!-- Etichetta "eyebrow" per i titoli di sezione delle card nelle Impostazioni. -->
+    <style name="TextAppearance.Settings.SectionLabel" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+</resources>

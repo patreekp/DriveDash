@@ -1,0 +1,508 @@
+{
+  "versions": [
+    {
+      "id": "ios14",
+      "label": "iOS 14",
+      "wallpapers": [
+        {
+          "id": "ios14_01",
+          "label": "Black",
+          "light": "wallpapers/carplay/ios14/ios14_01_light.jpg",
+          "dark": "wallpapers/carplay/ios14/ios14_01_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios14/thumbs/ios14_01_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios14/thumbs/ios14_01_dark.jpg",
+          "paired": true
+        },
+        {
+          "id": "ios14_02",
+          "label": "Blue Green",
+          "light": "wallpapers/carplay/ios14/ios14_02_light.jpg",
+          "dark": "wallpapers/carplay/ios14/ios14_02_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios14/thumbs/ios14_02_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios14/thumbs/ios14_02_dark.jpg",
+          "paired": true
+        },
+        {
+          "id": "ios14_03",
+          "label": "Cream",
+          "light": "wallpapers/carplay/ios14/ios14_03_light.jpg",
+          "dark": "wallpapers/carplay/ios14/ios14_03_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios14/thumbs/ios14_03_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios14/thumbs/ios14_03_dark.jpg",
+          "paired": true
+        },
+        {
+          "id": "ios14_04",
+          "label": "Red",
+          "light": "wallpapers/carplay/ios14/ios14_04_light.jpg",
+          "dark": "wallpapers/carplay/ios14/ios14_04_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios14/thumbs/ios14_04_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios14/thumbs/ios14_04_dark.jpg",
+          "paired": true
+        },
+        {
+          "id": "ios14_05",
+          "label": "Red Blue",
+          "light": "wallpapers/carplay/ios14/ios14_05_light.jpg",
+          "dark": "wallpapers/carplay/ios14/ios14_05_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios14/thumbs/ios14_05_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios14/thumbs/ios14_05_dark.jpg",
+          "paired": true
+        }
+      ]
+    },
+    {
+      "id": "ios15",
+      "label": "iOS 15",
+      "wallpapers": [
+        {
+          "id": "ios15_01",
+          "label": "Jellybean Blue",
+          "light": "wallpapers/carplay/ios15/ios15_01_light.jpg",
+          "dark": "wallpapers/carplay/ios15/ios15_01_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios15/thumbs/ios15_01_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios15/thumbs/ios15_01_dark.jpg",
+          "paired": true
+        },
+        {
+          "id": "ios15_02",
+          "label": "Jellybean Gray",
+          "light": "wallpapers/carplay/ios15/ios15_02_light.jpg",
+          "dark": "wallpapers/carplay/ios15/ios15_02_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios15/thumbs/ios15_02_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios15/thumbs/ios15_02_dark.jpg",
+          "paired": true
+        },
+        {
+          "id": "ios15_03",
+          "label": "Jellybean Multicolor",
+          "light": "wallpapers/carplay/ios15/ios15_03_light.jpg",
+          "dark": "wallpapers/carplay/ios15/ios15_03_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios15/thumbs/ios15_03_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios15/thumbs/ios15_03_dark.jpg",
+          "paired": true
+        },
+        {
+          "id": "ios15_04",
+          "label": "Jellybean Red",
+          "light": "wallpapers/carplay/ios15/ios15_04_light.jpg",
+          "dark": "wallpapers/carplay/ios15/ios15_04_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios15/thumbs/ios15_04_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios15/thumbs/ios15_04_dark.jpg",
+          "paired": true
+        }
+      ]
+    },
+    {
+      "id": "ios16",
+      "label": "iOS 16",
+      "wallpapers": [
+        {
+          "id": "ios16_01",
+          "label": "2022 Blue",
+          "light": "wallpapers/carplay/ios16/ios16_01_light.jpg",
+          "dark": "wallpapers/carplay/ios16/ios16_01_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios16/thumbs/ios16_01_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios16/thumbs/ios16_01_dark.jpg",
+          "paired": true
+        },
+        {
+          "id": "ios16_02",
+          "label": "2022 Color",
+          "light": "wallpapers/carplay/ios16/ios16_02_light.jpg",
+          "dark": "wallpapers/carplay/ios16/ios16_02_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios16/thumbs/ios16_02_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios16/thumbs/ios16_02_dark.jpg",
+          "paired": true
+        },
+        {
+          "id": "ios16_03",
+          "label": "2022 Gray",
+          "light": "wallpapers/carplay/ios16/ios16_03_light.jpg",
+          "dark": "wallpapers/carplay/ios16/ios16_03_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios16/thumbs/ios16_03_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios16/thumbs/ios16_03_dark.jpg",
+          "paired": true
+        },
+        {
+          "id": "ios16_04",
+          "label": "Black",
+          "light": "wallpapers/carplay/ios16/ios16_04_light.jpg",
+          "dark": "wallpapers/carplay/ios16/ios16_04_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios16/thumbs/ios16_04_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios16/thumbs/ios16_04_dark.jpg",
+          "paired": true
+        },
+        {
+          "id": "ios16_05",
+          "label": "Blue Green",
+          "light": "wallpapers/carplay/ios16/ios16_05_light.jpg",
+          "dark": "wallpapers/carplay/ios16/ios16_05_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios16/thumbs/ios16_05_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios16/thumbs/ios16_05_dark.jpg",
+          "paired": true
+        },
+        {
+          "id": "ios16_06",
+          "label": "Red Blue",
+          "light": "wallpapers/carplay/ios16/ios16_06_light.jpg",
+          "dark": "wallpapers/carplay/ios16/ios16_06_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios16/thumbs/ios16_06_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios16/thumbs/ios16_06_dark.jpg",
+          "paired": true
+        },
+        {
+          "id": "ios16_07",
+          "label": "WWDC 2021 Blue",
+          "light": "wallpapers/carplay/ios16/ios16_07_light.jpg",
+          "dark": "wallpapers/carplay/ios16/ios16_07_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios16/thumbs/ios16_07_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios16/thumbs/ios16_07_dark.jpg",
+          "paired": true
+        },
+        {
+          "id": "ios16_08",
+          "label": "WWDC 2021 Gray",
+          "light": "wallpapers/carplay/ios16/ios16_08_light.jpg",
+          "dark": "wallpapers/carplay/ios16/ios16_08_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios16/thumbs/ios16_08_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios16/thumbs/ios16_08_dark.jpg",
+          "paired": true
+        },
+        {
+          "id": "ios16_09",
+          "label": "WWDC 2021 Multicolor",
+          "light": "wallpapers/carplay/ios16/ios16_09_light.jpg",
+          "dark": "wallpapers/carplay/ios16/ios16_09_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios16/thumbs/ios16_09_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios16/thumbs/ios16_09_dark.jpg",
+          "paired": true
+        }
+      ]
+    },
+    {
+      "id": "ios17",
+      "label": "iOS 17",
+      "wallpapers": [
+        {
+          "id": "ios17_01",
+          "label": "2023 Blue",
+          "light": "wallpapers/carplay/ios17/ios17_01_light.jpg",
+          "dark": "wallpapers/carplay/ios17/ios17_01_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios17/thumbs/ios17_01_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios17/thumbs/ios17_01_dark.jpg",
+          "paired": true
+        },
+        {
+          "id": "ios17_02",
+          "label": "2023 Gray",
+          "light": "wallpapers/carplay/ios17/ios17_02_light.jpg",
+          "dark": "wallpapers/carplay/ios17/ios17_02_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios17/thumbs/ios17_02_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios17/thumbs/ios17_02_dark.jpg",
+          "paired": true
+        },
+        {
+          "id": "ios17_03",
+          "label": "2023 Multicolor",
+          "light": "wallpapers/carplay/ios17/ios17_03_light.jpg",
+          "dark": "wallpapers/carplay/ios17/ios17_03_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios17/thumbs/ios17_03_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios17/thumbs/ios17_03_dark.jpg",
+          "paired": true
+        },
+        {
+          "id": "ios17_04",
+          "label": "2023 Red",
+          "light": "wallpapers/carplay/ios17/ios17_04_light.jpg",
+          "dark": "wallpapers/carplay/ios17/ios17_04_dark.jpg",
+          "thumbLight": "wallpapers/carplay/ios17/thumbs/ios17_04_light.jpg",
+          "thumbDark": "wallpapers/carplay/ios17/thumbs/ios17_04_dark.jpg",
+          "paired": true
+        }
+      ]
+    },
+    {
+      "id": "ios26",
+      "label": "iOS 26",
+      "wallpapers": [
+        {
+          "id": "ios26_01",
+          "label": "i OS-26-carplay-wallpaper-01",
+          "light": "wallpapers/carplay/ios26/ios26_01.jpg",
+          "dark": "wallpapers/carplay/ios26/ios26_01.jpg",
+          "thumbLight": "wallpapers/carplay/ios26/thumbs/ios26_01.jpg",
+          "thumbDark": "wallpapers/carplay/ios26/thumbs/ios26_01.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios26_02",
+          "label": "i OS-26-carplay-wallpaper-02",
+          "light": "wallpapers/carplay/ios26/ios26_02.jpg",
+          "dark": "wallpapers/carplay/ios26/ios26_02.jpg",
+          "thumbLight": "wallpapers/carplay/ios26/thumbs/ios26_02.jpg",
+          "thumbDark": "wallpapers/carplay/ios26/thumbs/ios26_02.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios26_03",
+          "label": "i OS-26-carplay-wallpaper-03",
+          "light": "wallpapers/carplay/ios26/ios26_03.jpg",
+          "dark": "wallpapers/carplay/ios26/ios26_03.jpg",
+          "thumbLight": "wallpapers/carplay/ios26/thumbs/ios26_03.jpg",
+          "thumbDark": "wallpapers/carplay/ios26/thumbs/ios26_03.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios26_04",
+          "label": "i OS-26-carplay-wallpaper-04",
+          "light": "wallpapers/carplay/ios26/ios26_04.jpg",
+          "dark": "wallpapers/carplay/ios26/ios26_04.jpg",
+          "thumbLight": "wallpapers/carplay/ios26/thumbs/ios26_04.jpg",
+          "thumbDark": "wallpapers/carplay/ios26/thumbs/ios26_04.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios26_05",
+          "label": "i OS-26-carplay-wallpaper-05",
+          "light": "wallpapers/carplay/ios26/ios26_05.jpg",
+          "dark": "wallpapers/carplay/ios26/ios26_05.jpg",
+          "thumbLight": "wallpapers/carplay/ios26/thumbs/ios26_05.jpg",
+          "thumbDark": "wallpapers/carplay/ios26/thumbs/ios26_05.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios26_06",
+          "label": "i OS-26-carplay-wallpaper-06",
+          "light": "wallpapers/carplay/ios26/ios26_06.jpg",
+          "dark": "wallpapers/carplay/ios26/ios26_06.jpg",
+          "thumbLight": "wallpapers/carplay/ios26/thumbs/ios26_06.jpg",
+          "thumbDark": "wallpapers/carplay/ios26/thumbs/ios26_06.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios26_07",
+          "label": "i OS-26-carplay-wallpaper-07",
+          "light": "wallpapers/carplay/ios26/ios26_07.jpg",
+          "dark": "wallpapers/carplay/ios26/ios26_07.jpg",
+          "thumbLight": "wallpapers/carplay/ios26/thumbs/ios26_07.jpg",
+          "thumbDark": "wallpapers/carplay/ios26/thumbs/ios26_07.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios26_08",
+          "label": "i OS-26-carplay-wallpaper-08",
+          "light": "wallpapers/carplay/ios26/ios26_08.jpg",
+          "dark": "wallpapers/carplay/ios26/ios26_08.jpg",
+          "thumbLight": "wallpapers/carplay/ios26/thumbs/ios26_08.jpg",
+          "thumbDark": "wallpapers/carplay/ios26/thumbs/ios26_08.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios26_09",
+          "label": "i OS-26-carplay-wallpaper-09",
+          "light": "wallpapers/carplay/ios26/ios26_09.jpg",
+          "dark": "wallpapers/carplay/ios26/ios26_09.jpg",
+          "thumbLight": "wallpapers/carplay/ios26/thumbs/ios26_09.jpg",
+          "thumbDark": "wallpapers/carplay/ios26/thumbs/ios26_09.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios26_10",
+          "label": "i OS-26-carplay-wallpaper-10",
+          "light": "wallpapers/carplay/ios26/ios26_10.jpg",
+          "dark": "wallpapers/carplay/ios26/ios26_10.jpg",
+          "thumbLight": "wallpapers/carplay/ios26/thumbs/ios26_10.jpg",
+          "thumbDark": "wallpapers/carplay/ios26/thumbs/ios26_10.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios26_11",
+          "label": "i OS-26-carplay-wallpaper-11",
+          "light": "wallpapers/carplay/ios26/ios26_11.jpg",
+          "dark": "wallpapers/carplay/ios26/ios26_11.jpg",
+          "thumbLight": "wallpapers/carplay/ios26/thumbs/ios26_11.jpg",
+          "thumbDark": "wallpapers/carplay/ios26/thumbs/ios26_11.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios26_12",
+          "label": "i OS-26-carplay-wallpaper-12",
+          "light": "wallpapers/carplay/ios26/ios26_12.jpg",
+          "dark": "wallpapers/carplay/ios26/ios26_12.jpg",
+          "thumbLight": "wallpapers/carplay/ios26/thumbs/ios26_12.jpg",
+          "thumbDark": "wallpapers/carplay/ios26/thumbs/ios26_12.jpg",
+          "paired": false
+        }
+      ]
+    },
+    {
+      "id": "ios27",
+      "label": "iOS 27",
+      "wallpapers": [
+        {
+          "id": "ios27_01",
+          "label": "Car Play 27 Wallpaper 1",
+          "light": "wallpapers/carplay/ios27/ios27_01.jpg",
+          "dark": "wallpapers/carplay/ios27/ios27_01.jpg",
+          "thumbLight": "wallpapers/carplay/ios27/thumbs/ios27_01.jpg",
+          "thumbDark": "wallpapers/carplay/ios27/thumbs/ios27_01.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios27_02",
+          "label": "Car Play 27 Wallpaper 2",
+          "light": "wallpapers/carplay/ios27/ios27_02.jpg",
+          "dark": "wallpapers/carplay/ios27/ios27_02.jpg",
+          "thumbLight": "wallpapers/carplay/ios27/thumbs/ios27_02.jpg",
+          "thumbDark": "wallpapers/carplay/ios27/thumbs/ios27_02.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios27_03",
+          "label": "Car Play 27 Wallpaper 3",
+          "light": "wallpapers/carplay/ios27/ios27_03.jpg",
+          "dark": "wallpapers/carplay/ios27/ios27_03.jpg",
+          "thumbLight": "wallpapers/carplay/ios27/thumbs/ios27_03.jpg",
+          "thumbDark": "wallpapers/carplay/ios27/thumbs/ios27_03.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios27_04",
+          "label": "Car Play 27 Wallpaper 4",
+          "light": "wallpapers/carplay/ios27/ios27_04.jpg",
+          "dark": "wallpapers/carplay/ios27/ios27_04.jpg",
+          "thumbLight": "wallpapers/carplay/ios27/thumbs/ios27_04.jpg",
+          "thumbDark": "wallpapers/carplay/ios27/thumbs/ios27_04.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios27_05",
+          "label": "Car Play 27 Wallpaper 5",
+          "light": "wallpapers/carplay/ios27/ios27_05.jpg",
+          "dark": "wallpapers/carplay/ios27/ios27_05.jpg",
+          "thumbLight": "wallpapers/carplay/ios27/thumbs/ios27_05.jpg",
+          "thumbDark": "wallpapers/carplay/ios27/thumbs/ios27_05.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios27_06",
+          "label": "Car Play 27 Wallpaper 6",
+          "light": "wallpapers/carplay/ios27/ios27_06.jpg",
+          "dark": "wallpapers/carplay/ios27/ios27_06.jpg",
+          "thumbLight": "wallpapers/carplay/ios27/thumbs/ios27_06.jpg",
+          "thumbDark": "wallpapers/carplay/ios27/thumbs/ios27_06.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios27_07",
+          "label": "Car Play 27 Wallpaper 7",
+          "light": "wallpapers/carplay/ios27/ios27_07.jpg",
+          "dark": "wallpapers/carplay/ios27/ios27_07.jpg",
+          "thumbLight": "wallpapers/carplay/ios27/thumbs/ios27_07.jpg",
+          "thumbDark": "wallpapers/carplay/ios27/thumbs/ios27_07.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios27_08",
+          "label": "Car Play 27 Wallpaper 8",
+          "light": "wallpapers/carplay/ios27/ios27_08.jpg",
+          "dark": "wallpapers/carplay/ios27/ios27_08.jpg",
+          "thumbLight": "wallpapers/carplay/ios27/thumbs/ios27_08.jpg",
+          "thumbDark": "wallpapers/carplay/ios27/thumbs/ios27_08.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios27_09",
+          "label": "Car Play 27 Wallpaper 9",
+          "light": "wallpapers/carplay/ios27/ios27_09.jpg",
+          "dark": "wallpapers/carplay/ios27/ios27_09.jpg",
+          "thumbLight": "wallpapers/carplay/ios27/thumbs/ios27_09.jpg",
+          "thumbDark": "wallpapers/carplay/ios27/thumbs/ios27_09.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios27_10",
+          "label": "Car Play 27 Wallpaper 10",
+          "light": "wallpapers/carplay/ios27/ios27_10.jpg",
+          "dark": "wallpapers/carplay/ios27/ios27_10.jpg",
+          "thumbLight": "wallpapers/carplay/ios27/thumbs/ios27_10.jpg",
+          "thumbDark": "wallpapers/carplay/ios27/thumbs/ios27_10.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios27_11",
+          "label": "Car Play 27 Wallpaper 11",
+          "light": "wallpapers/carplay/ios27/ios27_11.jpg",
+          "dark": "wallpapers/carplay/ios27/ios27_11.jpg",
+          "thumbLight": "wallpapers/carplay/ios27/thumbs/ios27_11.jpg",
+          "thumbDark": "wallpapers/carplay/ios27/thumbs/ios27_11.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios27_12",
+          "label": "Car Play 27 Wallpaper 12",
+          "light": "wallpapers/carplay/ios27/ios27_12.jpg",
+          "dark": "wallpapers/carplay/ios27/ios27_12.jpg",
+          "thumbLight": "wallpapers/carplay/ios27/thumbs/ios27_12.jpg",
+          "thumbDark": "wallpapers/carplay/ios27/thumbs/ios27_12.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios27_13",
+          "label": "Car Play 27 Wallpaper 13",
+          "light": "wallpapers/carplay/ios27/ios27_13.jpg",
+          "dark": "wallpapers/carplay/ios27/ios27_13.jpg",
+          "thumbLight": "wallpapers/carplay/ios27/thumbs/ios27_13.jpg",
+          "thumbDark": "wallpapers/carplay/ios27/thumbs/ios27_13.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios27_14",
+          "label": "Car Play 27 Wallpaper 14",
+          "light": "wallpapers/carplay/ios27/ios27_14.jpg",
+          "dark": "wallpapers/carplay/ios27/ios27_14.jpg",
+          "thumbLight": "wallpapers/carplay/ios27/thumbs/ios27_14.jpg",
+          "thumbDark": "wallpapers/carplay/ios27/thumbs/ios27_14.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios27_15",
+          "label": "Car Play 27 Wallpaper 15",
+          "light": "wallpapers/carplay/ios27/ios27_15.jpg",
+          "dark": "wallpapers/carplay/ios27/ios27_15.jpg",
+          "thumbLight": "wallpapers/carplay/ios27/thumbs/ios27_15.jpg",
+          "thumbDark": "wallpapers/carplay/ios27/thumbs/ios27_15.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios27_16",
+          "label": "Car Play 27 Wallpaper 16",
+          "light": "wallpapers/carplay/ios27/ios27_16.jpg",
+          "dark": "wallpapers/carplay/ios27/ios27_16.jpg",
+          "thumbLight": "wallpapers/carplay/ios27/thumbs/ios27_16.jpg",
+          "thumbDark": "wallpapers/carplay/ios27/thumbs/ios27_16.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios27_17",
+          "label": "Car Play 27 Wallpaper 17",
+          "light": "wallpapers/carplay/ios27/ios27_17.jpg",
+          "dark": "wallpapers/carplay/ios27/ios27_17.jpg",
+          "thumbLight": "wallpapers/carplay/ios27/thumbs/ios27_17.jpg",
+          "thumbDark": "wallpapers/carplay/ios27/thumbs/ios27_17.jpg",
+          "paired": false
+        },
+        {
+          "id": "ios27_18",
+          "label": "Car Play 27 Wallpaper 18",
+          "light": "wallpapers/carplay/ios27/ios27_18.jpg",
+          "dark": "wallpapers/carplay/ios27/ios27_18.jpg",
+          "thumbLight": "wallpapers/carplay/ios27/thumbs/ios27_18.jpg",
+          "thumbDark": "wallpapers/carplay/ios27/thumbs/ios27_18.jpg",
+          "paired": false
+        }
+      ]
+    }
+  ]
+}

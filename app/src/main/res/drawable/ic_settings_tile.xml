@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="144dp" android:height="144dp"
+    android:viewportWidth="144" android:viewportHeight="144">
+    <!-- Icona "app" per la tile Impostazioni della griglia CarPlay (vedi mockCarPlay.png, dove
+         Settings è una tile come le altre): sfondo grigio fisso stile iOS, non legato al tema. -->
+    <path android:fillColor="#8E8E93" android:pathData="M0,0h144v144h-144z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M72,51a21,21 0,1 0,0 42,21 21,0 0,0 0,-42z M111.4,78a44.4,44.4 0,0 0,0.4 -6,44.4 44.4,0 0,0 -0.4,-6l12.2,-9.5a3,3 0,0 0,0.7 -3.8l-11.5,-19.9a3,3 0,0 0,-3.6 -1.3l-14.4,5.8a44,44 0,0 0,-10.4 -6l-2.2,-15.3a3,3 0,0 0,-3 -2.5h-23a3,3 0,0 0,-3 2.5l-2.2,15.3a44,44 0,0 0,-10.4 6l-14.4,-5.8a3,3 0,0 0,-3.6 1.3l-11.5,19.9a3,3 0,0 0,0.7 3.8l12.2,9.5a44.4,44.4 0,0 0,0 12l-12.2,9.5a3,3 0,0 0,-0.7 3.8l11.5,19.9a3,3 0,0 0,3.6 1.3l14.4,-5.8a44,44 0,0 0,10.4 6l2.2,15.3a3,3 0,0 0,3 2.5h23a3,3 0,0 0,3 -2.5l2.2,-15.3a44,44 0,0 0,10.4 -6l14.4,5.8a3,3 0,0 0,3.6 -1.3l11.5,-19.9a3,3 0,0 0,-0.7 -3.8z" />
+</vector>

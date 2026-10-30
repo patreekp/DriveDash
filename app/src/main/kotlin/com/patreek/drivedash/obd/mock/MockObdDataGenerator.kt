@@ -1,0 +1,107 @@
+package com.patreek.drivedash.obd.mock
+
+import com.patreek.drivedash.obd.gear.GearEstimator
+import com.patreek.drivedash.obd.polling.ObdValue
+import kotlin.math.min
+import kotlin.random.Random
+
+private enum class DrivingPhase { IDLE, ACCELERATING, CRUISING, DECELERATING }
+
+/**
+ * Genera valori OBD plausibili e "vivi" (non statici) SENZA alcuna comunicazione reale con il
+ * veicolo — usato come sorgente dati di default per la dashboard (vedi ObdModePreferenceRepository),
+ * finché l'utente non sceglie esplicitamente di collegarsi davvero via Bluetooth.
+ */
+class MockObdDataGenerator {
+
+    private var phase = DrivingPhase.IDLE
+    private var phaseTicksRemaining = 0
+
+    private var speedKmh = 0f
+    private var rpm = 850f
+    private var engineLoad = 15f
+    private var coolantTemp = 20f
+    private var oilTemp = 20f
+    private var ambientTemp = 18f
+    private var fuelLevel = 72f
+
+    fun nextSnapshot(): Map<String, ObdValue> {
+        advanceDrivingPhase()
+        updateSpeedAndRpm()
+        updateTemperatures()
+        updateFuel()
+
+        val intakePressure = 28f + (engineLoad / 100f) * 65f + jitter(3f)
+        val mafRate = (rpm / 60f) * (engineLoad / 100f) * 1.1f + jitter(0.5f)
+        val fuelRailPressure = 15500f + jitter(400f)
+        val fuelPressure = 310f + jitter(15f)
+
+        val values = mutableMapOf<String, ObdValue>(
+            "vehicle_speed" to ObdValue.Numeric(speedKmh),
+            "engine_rpm" to ObdValue.Numeric(rpm),
+            "engine_load" to ObdValue.Numeric(engineLoad.coerceIn(0f, 100f)),
+            "intake_pressure" to ObdValue.Numeric(intakePressure.coerceIn(20f, 105f)),
+            "maf_rate" to ObdValue.Numeric(mafRate.coerceIn(1f, 200f)),
+            "fuel_rail_pressure" to ObdValue.Numeric(fuelRailPressure.coerceAtLeast(0f)),
+            "fuel_pressure" to ObdValue.Numeric(fuelPressure.coerceAtLeast(0f)),
+            "coolant_temp" to ObdValue.Numeric(coolantTemp),
+            "oil_temp" to ObdValue.Numeric(oilTemp),
+            "ambient_air_temp" to ObdValue.Numeric(ambientTemp),
+            "fuel_level" to ObdValue.Numeric(fuelLevel.coerceIn(0f, 100f))
+        )
+        values["gear"] = GearEstimator.estimate(speedKmh, rpm)
+        return values
+    }
+
+    private fun advanceDrivingPhase() {
+        if (phaseTicksRemaining > 0) {
+            phaseTicksRemaining--
+            return
+        }
+        phase = when (phase) {
+            DrivingPhase.IDLE -> DrivingPhase.ACCELERATING
+            DrivingPhase.ACCELERATING -> DrivingPhase.CRUISING
+            DrivingPhase.CRUISING -> if (Random.nextBoolean()) DrivingPhase.DECELERATING else DrivingPhase.ACCELERATING
+            DrivingPhase.DECELERATING -> if (speedKmh < 5f) DrivingPhase.IDLE else DrivingPhase.ACCELERATING
+        }
+        phaseTicksRemaining = Random.nextInt(4, 12)
+    }
+
+    private fun updateSpeedAndRpm() {
+        val targetSpeedDelta = when (phase) {
+            DrivingPhase.IDLE -> -speedKmh * 0.5f
+            DrivingPhase.ACCELERATING -> Random.nextFloat() * 6f + 2f
+            DrivingPhase.CRUISING -> jitter(1.5f)
+            DrivingPhase.DECELERATING -> -(Random.nextFloat() * 5f + 2f)
+        }
+        speedKmh = (speedKmh + targetSpeedDelta).coerceIn(0f, 140f)
+
+        val targetLoad = when (phase) {
+            DrivingPhase.IDLE -> 12f
+            DrivingPhase.ACCELERATING -> 55f
+            DrivingPhase.CRUISING -> 30f
+            DrivingPhase.DECELERATING -> 10f
+        }
+        engineLoad += (targetLoad - engineLoad) * 0.2f + jitter(2f)
+
+        rpm = if (speedKmh < 1f) {
+            850f + jitter(30f)
+        } else {
+            // Rapporto approssimativo marcia/velocità, stessa logica euristica di GearEstimator.
+            (900f + speedKmh * 42f + (engineLoad - 30f) * 8f).coerceIn(700f, 5800f)
+        }
+    }
+
+    private fun updateTemperatures() {
+        coolantTemp = min(coolantTemp + 0.15f + jitter(0.3f), 92f + jitter(1f))
+        oilTemp = min(oilTemp + 0.1f + jitter(0.3f), 100f + jitter(1.5f))
+        ambientTemp += jitter(0.05f)
+    }
+
+    private fun updateFuel() {
+        fuelLevel -= 0.01f + (engineLoad / 100f) * 0.01f
+        if (fuelLevel < 15f) fuelLevel = 95f // "rifornimento" simulato, per non restare a zero
+    }
+
+    private fun jitter(amplitude: Float): Float = (Random.nextFloat() * 2f - 1f) * amplitude
+}

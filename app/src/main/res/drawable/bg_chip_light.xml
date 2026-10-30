@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chip chiaro traslucido dietro l'icona shuffle (vedi mockCarPlayMusic.png) — puramente
+     visivo/statico: il framework MediaController non espone lo stato reale dello shuffle
+     (vedi nota in MusicActivity), quindi non riflette un vero stato attivo/inattivo. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="10dp" />
+    <solid android:color="#33FFFFFF" />
+</shape>

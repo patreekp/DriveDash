@@ -1,0 +1,210 @@
+package com.patreek.drivedash.home.androidauto.map
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Color
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.util.AttributeSet
+import android.widget.FrameLayout
+import androidx.core.content.getSystemService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.location.LocationComponentActivationOptions
+import org.maplibre.android.location.modes.CameraMode
+import org.maplibre.android.location.modes.RenderMode
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.layers.FillExtrusionLayer
+import org.maplibre.android.style.layers.PropertyFactory
+
+private const val DEFAULT_ZOOM = 16.0
+private const val DEFAULT_TILT = 55.0 // vista inclinata/isometrica, stile Android Auto
+private const val LIGHT_STREET_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty" // ha già edifici 3D
+private const val DARK_STREET_STYLE_URL = "https://tiles.openfreemap.org/styles/dark" // edifici 3D aggiunti via codice
+private const val SATELLITE_STYLE_ASSET = "asset://satellite_style.json"
+
+private const val BUILDINGS_LAYER_ID = "car-launcher-buildings-3d"
+private const val BUILDINGS_SOURCE = "openmaptiles"
+private const val BUILDINGS_SOURCE_LAYER = "building"
+
+/**
+ * Wrapper che ospita la MapView MapLibre (mappa vettoriale 3D, stile OpenFreeMap — nessuna
+ * API key). NON crea la mappa nel costruttore/inflate: il layout XML inflata subito un
+ * placeholder a tinta unita, `initMapAsync()` viene chiamato esplicitamente dal Fragment dopo
+ * il primo frame e solo quando la pagina Android Auto è realmente visibile — mai bloccando il
+ * cold start.
+ */
+class MapHostView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null
+) : FrameLayout(context, attrs) {
+
+    private var mapView: MapView? = null
+    private var mapLibreMap: MapLibreMap? = null
+    private var satelliteMode = false
+    private var locationEnabled = false
+    private var pendingEnableMyLocation = false
+    private var currentStreetStyleUrl = LIGHT_STREET_STYLE_URL
+
+    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+
+    private val _availability = MutableStateFlow<MapAvailabilityState>(MapAvailabilityState.Loading)
+    val availability: StateFlow<MapAvailabilityState> = _availability
+
+    /** @param darkTheme sceglie lo stile mappa coerente col tema chiaro/scuro impostato in Impostazioni. */
+    fun initMapAsync(tileCacheManager: MapTileCacheManager, center: LatLng, darkTheme: Boolean) {
+        currentStreetStyleUrl = if (darkTheme) DARK_STREET_STYLE_URL else LIGHT_STREET_STYLE_URL
+        if (mapView != null) return
+        tileCacheManager.ensureConfigured()
+
+        val newMapView = MapView(context)
+        newMapView.onCreate(null)
+        newMapView.addOnDidFailLoadingMapListener {
+            _availability.value = MapAvailabilityState.Error("Impossibile caricare lo stile mappa")
+        }
+        mapView = newMapView
+        addView(newMapView)
+
+        newMapView.getMapAsync { map ->
+            mapLibreMap = map
+            map.uiSettings.apply {
+                isRotateGesturesEnabled = false
+                isTiltGesturesEnabled = false
+                // Il trascinamento orizzontale sulla mappa va in conflitto con lo swipe tra
+                // le pagine del ViewPager2 (entrambi intercettano lo stesso gesto): è un
+                // widget di sfondo, non una mappa di navigazione interattiva completa, quindi
+                // niente pan/zoom via tocco — lo zoom resta disponibile solo dai pulsanti
+                // dedicati (vedi zoomIn()/zoomOut()).
+                isScrollGesturesEnabled = false
+                isZoomGesturesEnabled = false
+                isDoubleTapGesturesEnabled = false
+                isLogoEnabled = false
+                isAttributionEnabled = false
+            }
+            map.cameraPosition = CameraPosition.Builder()
+                .target(center)
+                .zoom(DEFAULT_ZOOM)
+                .tilt(DEFAULT_TILT)
+                .build()
+
+            loadStyle(map, currentStreetStyleUrl)
+
+            scope.launch {
+                _availability.value = if (hasNetwork() || tileCacheManager.cacheSizeBytes() > 0) {
+                    MapAvailabilityState.Available
+                } else {
+                    MapAvailabilityState.OfflineUnavailable
+                }
+            }
+        }
+    }
+
+    private fun loadStyle(map: MapLibreMap, styleUrl: String) {
+        map.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
+            // Lo stile "liberty" (chiaro) ha già un layer di edifici 3D nativo; quello "dark"
+            // no, lo aggiungiamo qui via codice sullo stesso source/source-layer vettoriale
+            // (entrambi gli stili OpenFreeMap condividono lo stesso source "openmaptiles").
+            if (styleUrl == DARK_STREET_STYLE_URL) {
+                addDarkBuildingsLayer(style)
+            }
+            if (locationEnabled) enableMyLocationInternal(map)
+        }
+    }
+
+    private fun addDarkBuildingsLayer(style: Style) {
+        if (style.getLayer(BUILDINGS_LAYER_ID) != null) return
+        if (style.getSource(BUILDINGS_SOURCE) == null) return
+        val buildingsLayer = FillExtrusionLayer(BUILDINGS_LAYER_ID, BUILDINGS_SOURCE).apply {
+            sourceLayer = BUILDINGS_SOURCE_LAYER
+            minZoom = 14f
+            setProperties(
+                PropertyFactory.fillExtrusionBase(Expression.get("render_min_height")),
+                PropertyFactory.fillExtrusionHeight(Expression.get("render_height")),
+                PropertyFactory.fillExtrusionColor(Color.parseColor("#3A3D45")),
+                PropertyFactory.fillExtrusionOpacity(0.85f)
+            )
+        }
+        style.addLayer(buildingsLayer)
+    }
+
+    @SuppressLint("MissingPermission") // chiamato dal Fragment solo dopo il permesso concesso
+    fun enableMyLocation() {
+        val map = mapLibreMap ?: run { pendingEnableMyLocation = true; locationEnabled = true; return }
+        locationEnabled = true
+        enableMyLocationInternal(map)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun enableMyLocationInternal(map: MapLibreMap) {
+        val style = map.style ?: run { pendingEnableMyLocation = true; return }
+        pendingEnableMyLocation = false
+        val locationComponent = map.locationComponent
+        if (!locationComponent.isLocationComponentActivated) {
+            locationComponent.activateLocationComponent(
+                LocationComponentActivationOptions.builder(context, style).build()
+            )
+        }
+        locationComponent.isLocationComponentEnabled = true
+        // Segue la posizione come in Android Auto: il pallino resta centrato mentre si guida.
+        locationComponent.cameraMode = CameraMode.TRACKING
+        locationComponent.renderMode = RenderMode.COMPASS
+    }
+
+    fun disableMyLocation() {
+        pendingEnableMyLocation = false
+        locationEnabled = false
+        mapLibreMap?.locationComponent?.isLocationComponentEnabled = false
+    }
+
+    fun toggleMapStyle() {
+        val map = mapLibreMap ?: return
+        satelliteMode = !satelliteMode
+        loadStyle(map, if (satelliteMode) SATELLITE_STYLE_ASSET else currentStreetStyleUrl)
+    }
+
+    fun isSatelliteMode(): Boolean = satelliteMode
+
+    fun zoomIn() {
+        mapLibreMap?.let { it.animateCamera(org.maplibre.android.camera.CameraUpdateFactory.zoomIn()) }
+    }
+
+    fun zoomOut() {
+        mapLibreMap?.let { it.animateCamera(org.maplibre.android.camera.CameraUpdateFactory.zoomOut()) }
+    }
+
+    fun onResumeMap() {
+        mapView?.onStart()
+        mapView?.onResume()
+    }
+
+    fun onPauseMap() {
+        mapView?.onPause()
+        mapView?.onStop()
+    }
+
+    fun release() {
+        scope.cancel()
+        disableMyLocation()
+        mapView?.onDestroy()
+        removeAllViews()
+        mapView = null
+        mapLibreMap = null
+    }
+
+    private fun hasNetwork(): Boolean {
+        val cm = context.getSystemService<ConnectivityManager>() ?: return false
+        val network = cm.activeNetwork ?: return false
+        val capabilities = cm.getNetworkCapabilities(network) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+}

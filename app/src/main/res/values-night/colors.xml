@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Palette "dark": stesso schema di token della light, invertito -->
+    <color name="surface">#1C1C1E</color>
+    <color name="surfaceVariant">#2A2A2C</color>
+    <color name="onSurface">#ECECEC</color>
+    <color name="onSurfaceVariant">#C7C7C7</color>
+    <color name="primary">#7AB8E8</color>
+    <color name="onPrimary">#06263A</color>
+    <color name="outline">#ECECEC</color>
+    <color name="error">#F2B8B5</color>
+</resources>

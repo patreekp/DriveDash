@@ -1,0 +1,19 @@
+*.iml
+.gradle/
+local.properties
+.idea/
+.DS_Store
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.keystore
+
+# Materiale di riferimento/lavorazione, non necessario a runtime (gli asset effettivamente
+# usati dall'app vivono in app/src/main/assets, quelli sì versionati).
+/mock/
+/assets/
+
+# Stato locale del tool Claude Code, non contenuto di progetto.
+.claude/

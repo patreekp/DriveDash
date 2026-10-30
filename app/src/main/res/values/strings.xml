@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DriveDash</string>
+
+    <!-- CarPlay home -->
+    <string name="action_open_app_drawer">Tutte le app</string>
+    <string name="action_open_map">Mappa</string>
+    <string name="action_open_music">Musica</string>
+    <string name="action_open_calendar">Calendario</string>
+    <string name="action_edit_slot">Modifica</string>
+    <string name="action_remove_app">Rimuovi</string>
+    <string name="action_pick_app">Scegli app</string>
+    <string name="action_pick_custom_icon">Scegli dal dispositivo</string>
+    <string name="action_pick_icon_pack">Scegli dal pacchetto icone</string>
+    <string name="action_reset_default_icon">Ripristina predefinita</string>
+    <string name="icon_picker_choose_style">Scegli stile</string>
+    <string name="label_hint">Etichetta</string>
+
+    <!-- Android Auto home -->
+    <string name="map_offline_unavailable">Mappa non disponibile offline per questa zona</string>
+    <string name="action_toggle_map_style">Cambia stile mappa (satellite/strada)</string>
+    <string name="map_download_region">Scarica mappa per uso offline</string>
+    <string name="media_notification_access_rationale">Concedi accesso alle notifiche per i controlli media</string>
+    <string name="music_no_session">Nessuna riproduzione in corso</string>
+    <string name="action_go_to_queue">Vai alla coda</string>
+    <string name="action_toggle_shuffle">Riproduzione casuale</string>
+    <string name="action_toggle_repeat">Ripeti</string>
+
+    <!-- Calendario -->
+    <string name="calendar_untitled_event">(Senza titolo)</string>
+    <string name="calendar_all_day">Tutto il giorno</string>
+    <string name="calendar_no_events">Nessun evento oggi</string>
+    <string name="calendar_permission_rationale">Concedi l\'accesso al calendario per vedere gli eventi di oggi (sola lettura)</string>
+    <string name="calendar_grant_permission">Concedi accesso</string>
+    <plurals name="calendar_all_day_events">
+        <item quantity="one">%d evento per tutto il giorno</item>
+        <item quantity="other">%d eventi per tutto il giorno</item>
+    </plurals>
+    <string name="action_open_notification_settings">Apri impostazioni</string>
+
+    <!-- OBD -->
+    <string name="obd_disconnected">Non connesso</string>
+    <string name="obd_connecting">Connessione…</string>
+    <string name="obd_connected">Connesso</string>
+    <string name="obd_error">Errore di connessione</string>
+    <string name="obd_mock">Dati simulati</string>
+    <string name="obd_value_unavailable">--</string>
+    <string name="obd_action_dtc">Codici errore</string>
+    <string name="obd_action_reset_dtc">Azzera codici</string>
+    <string name="obd_confirm_reset_dtc">Azzerare tutti i codici diagnostici memorizzati?</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Impostazioni</string>
+    <string name="action_back">Indietro</string>
+    <string name="settings_home_style">Home screen</string>
+    <string name="settings_home_style_carplay">Stile CarPlay</string>
+    <string name="settings_home_style_android_auto">Stile Android Auto</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_light">Chiaro</string>
+    <string name="settings_theme_dark">Scuro</string>
+    <string name="settings_theme_auto">Automatico (alba/tramonto)</string>
+    <string name="settings_theme_auto_hint">Calcolato in locale dalla posizione, nessuna connessione internet richiesta. Senza una posizione nota usa una fascia oraria fissa (20:00–7:00).</string>
+    <string name="settings_carplay_icon_size">Dimensione icone CarPlay</string>
+    <string name="settings_carplay_icon_size_hint">La risoluzione dell\'head unit finale può differire da quella di sviluppo: regola qui la dimensione delle icone.</string>
+    <string name="settings_orientation">Orientamento schermo</string>
+    <string name="action_invert_orientation">Inverti orientamento</string>
+    <string name="settings_wallpaper">Sfondo (solo pagina Home)</string>
+    <string name="settings_wallpaper_hint">Vale solo per la pagina Home attiva. La dashboard OBD non lo usa: avrà sfondi dedicati propri.</string>
+    <string name="action_pick_wallpaper_carplay_catalog">Sfondi CarPlay</string>
+    <string name="action_pick_wallpaper_android_auto_catalog">Sfondi Android Auto</string>
+    <string name="action_pick_wallpaper">Scegli dal dispositivo</string>
+    <string name="action_remove_wallpaper">Rimuovi</string>
+    <string name="wallpaper_picker_choose_version">Scegli versione iOS</string>
+    <string name="wallpaper_adaptive_badge">Adattivo</string>
+    <string name="settings_map_cache">Cache mappa offline</string>
+    <string name="settings_obd_mode">Dati OBD</string>
+    <string name="settings_obd_mode_hint">Per prudenza verso il veicolo, di default la dashboard mostra dati simulati (nessuna comunicazione con la centralina). Disattiva per usare un adattatore ELM327 reale.</string>
+    <string name="settings_obd_mode_mock">Usa dati simulati</string>
+    <string name="settings_obd_device">Adattatore OBD</string>
+    <string name="settings_section_home">Home</string>
+    <string name="settings_section_appearance">Aspetto</string>
+    <string name="settings_section_wallpaper">Sfondo</string>
+    <string name="settings_section_map">Mappa</string>
+    <string name="settings_section_obd">OBD</string>
+    <string name="settings_info_title">Info</string>
+    <string name="settings_info_version">Versione %1$s</string>
+    <string name="settings_info_repo">Codice sorgente: github.com/patreekp/DriveDash</string>
+</resources>

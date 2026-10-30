@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pill/capsula "chrome" stile Android Auto (vedi mockAndroidAuto.jpg): raggio enorme così
+     il risultato è sempre una stadium-shape perfetta, qualunque sia la larghezza reale del
+     contenitore (Android limita automaticamente il raggio a metà del lato più corto). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="999dp" />
+    <solid android:color="@color/carChromeBackground" />
+</shape>

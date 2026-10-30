@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icona "mostra tutte le app" in stile CarPlay (vedi mockCarPlay.png, angolo in basso a
+     sinistra): un blocco pieno arrotondato a sinistra + tre barre orizzontali a destra. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="@color/carChromeOnChrome">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M3,5a2,2 0,0 1,2 -2h5a2,2 0,0 1,2 2v14a2,2 0,0 1,-2 2h-5a2,2 0,0 1,-2 -2z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M14,6a1.2,1.2 0,0 1,1.2 -1.2h7.6a1.2,1.2 0,0 1,0 2.4h-7.6a1.2,1.2 0,0 1,-1.2 -1.2z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M14,12a1.2,1.2 0,0 1,1.2 -1.2h7.6a1.2,1.2 0,0 1,0 2.4h-7.6a1.2,1.2 0,0 1,-1.2 -1.2z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M14,18a1.2,1.2 0,0 1,1.2 -1.2h7.6a1.2,1.2 0,0 1,0 2.4h-7.6a1.2,1.2 0,0 1,-1.2 -1.2z" />
+</vector>
