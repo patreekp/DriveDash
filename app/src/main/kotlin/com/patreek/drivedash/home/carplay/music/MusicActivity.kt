@@ -1,8 +1,11 @@
 package com.patreek.drivedash.home.carplay.music
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.PlaybackState
+import android.net.Uri
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -11,7 +14,10 @@ import com.patreek.drivedash.core.util.applyOrientationPreference
 import com.patreek.drivedash.databinding.ActivityMusicBinding
 import com.patreek.drivedash.home.androidauto.media.MediaSessionWatcher
 import com.patreek.drivedash.home.androidauto.media.NotificationAccess
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Widget musica stile CarPlay "Now Playing" (vedi mockCarPlayMusic.png), apribile dalla
@@ -22,6 +28,7 @@ class MusicActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMusicBinding
     private val mediaSessionWatcher by lazy { MediaSessionWatcher(this) }
+    private var albumArtLoadJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,12 +79,26 @@ class MusicActivity : AppCompatActivity() {
         binding.trackArtist.text = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: ""
         binding.trackAlbum.text = metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: ""
 
+        albumArtLoadJob?.cancel()
         val albumArt = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+            ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
         if (albumArt != null) {
             binding.albumArt.setImageBitmap(albumArt)
         } else {
-            binding.albumArt.setImageDrawable(null)
+            // Nessuna bitmap diretta nei metadata: capita spesso con audio castato via
+            // Bluetooth (AVRCP), dove la sessione espone solo un URI di copertina (se
+            // esposto affatto). Placeholder subito, poi sostituito se l'URI si risolve.
+            binding.albumArt.setImageResource(R.drawable.ic_music_tile)
+            val artUri = metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI)
+                ?: metadata?.getString(MediaMetadata.METADATA_KEY_ART_URI)
+                ?: metadata?.getString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI)
+            if (artUri != null) {
+                albumArtLoadJob = lifecycleScope.launch {
+                    val bitmap = loadBitmapFromUri(artUri)
+                    if (bitmap != null) binding.albumArt.setImageBitmap(bitmap)
+                }
+            }
         }
 
         val durationMs = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
@@ -109,6 +130,12 @@ class MusicActivity : AppCompatActivity() {
         binding.albumArt.visibility = contentVisibility
         binding.secondaryControlsRow.visibility = contentVisibility
         binding.goToQueueLabel.visibility = contentVisibility
+    }
+
+    private suspend fun loadBitmapFromUri(uriString: String): Bitmap? = withContext(Dispatchers.IO) {
+        runCatching {
+            contentResolver.openInputStream(Uri.parse(uriString))?.use { BitmapFactory.decodeStream(it) }
+        }.getOrNull()
     }
 
     private fun formatMillis(ms: Long): String {

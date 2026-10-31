@@ -4,6 +4,7 @@ import android.content.Context
 import com.patreek.drivedash.core.prefs.BuiltInTileIconPreferenceRepository
 import com.patreek.drivedash.core.prefs.CarPlayIconSizePreferenceRepository
 import com.patreek.drivedash.core.prefs.HomePreferenceRepository
+import com.patreek.drivedash.core.prefs.IconThemePreferenceRepository
 import com.patreek.drivedash.core.prefs.ObdModePreferenceRepository
 import com.patreek.drivedash.core.prefs.OrientationPreferenceRepository
 import com.patreek.drivedash.core.prefs.ThemePreferenceRepository
@@ -62,6 +63,10 @@ object ServiceLocator {
 
     val builtInTileIconPreferenceRepository: BuiltInTileIconPreferenceRepository by lazy {
         BuiltInTileIconPreferenceRepository(appContext)
+    }
+
+    val iconThemePreferenceRepository: IconThemePreferenceRepository by lazy {
+        IconThemePreferenceRepository(appContext)
     }
 
     val installedAppsRepository: InstalledAppsRepository by lazy {

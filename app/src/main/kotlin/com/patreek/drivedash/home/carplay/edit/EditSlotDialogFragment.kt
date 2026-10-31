@@ -25,6 +25,7 @@ class EditSlotDialogFragment : DialogFragment() {
 
     private var pendingComponent: ComponentName? = null
     private var pendingIconPath: String? = null
+    private var pendingIconPathDark: String? = null
     private var pendingIsCustomIcon = false
 
     private val slotIndex: Int by lazy { requireArguments().getInt(ARG_SLOT_INDEX) }
@@ -43,7 +44,12 @@ class EditSlotDialogFragment : DialogFragment() {
             val path = iconImportHelper.importIconFromUri(uri, "slot_$slotIndex.webp")
             if (path != null) {
                 ServiceLocator.iconBitmapCache.evict(path)
+                // Un'immagine dalla galleria non ha una variante scura abbinata: se lo slot
+                // aveva prima un'icona del pacchetto integrato con quella coppia, qui va
+                // esplicitamente dimenticata, altrimenti resterebbe salvata quella vecchia.
+                pendingIconPathDark?.let { ServiceLocator.iconBitmapCache.evict(it) }
                 pendingIconPath = path
+                pendingIconPathDark = null
                 pendingIsCustomIcon = true
             }
         }
@@ -52,12 +58,17 @@ class EditSlotDialogFragment : DialogFragment() {
     private val pickIconFromPack = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        val assetPath = result.data?.let { IconPackPickerActivity.selectedAssetPath(it) } ?: return@registerForActivityResult
+        val data = result.data ?: return@registerForActivityResult
+        val assetPath = IconPackPickerActivity.selectedAssetPath(data) ?: return@registerForActivityResult
+        val darkAssetPath = IconPackPickerActivity.selectedAssetPathDark(data)
         lifecycleScope.launch {
             val path = iconImportHelper.importIconFromAsset(assetPath, "slot_$slotIndex.webp")
             if (path != null) {
                 ServiceLocator.iconBitmapCache.evict(path)
+                val darkPath = darkAssetPath?.let { iconImportHelper.importIconFromAsset(it, "slot_${slotIndex}_dark.webp") }
+                darkPath?.let { ServiceLocator.iconBitmapCache.evict(it) }
                 pendingIconPath = path
+                pendingIconPathDark = darkPath
                 pendingIsCustomIcon = true
             }
         }
@@ -84,6 +95,7 @@ class EditSlotDialogFragment : DialogFragment() {
                 .firstOrNull { it.slotIndex == slotIndex } ?: return@launch
             pendingComponent = currentSlot.component
             pendingIconPath = currentSlot.customIconPath
+            pendingIconPathDark = currentSlot.customIconPathDark
             pendingIsCustomIcon = currentSlot.isCustomIcon
             binding.labelInput.setText(currentSlot.customLabel)
             binding.pickedAppLabel.text = currentSlot.component?.flattenToShortString() ?: ""
@@ -106,6 +118,7 @@ class EditSlotDialogFragment : DialogFragment() {
                     component = pendingComponent,
                     customLabel = binding.labelInput.text?.toString()?.ifBlank { null },
                     customIconPath = pendingIconPath,
+                    customIconPathDark = pendingIconPathDark,
                     isCustomIcon = pendingIsCustomIcon
                 )
             )
@@ -116,8 +129,8 @@ class EditSlotDialogFragment : DialogFragment() {
      * dall'utente può sempre tornare vuoto — in vero CarPlay non esiste questa possibilità,
      * qui sì su richiesta esplicita. */
     private fun removeSlot() {
-        pendingIconPath?.let { path ->
-            if (pendingIsCustomIcon) {
+        if (pendingIsCustomIcon) {
+            listOfNotNull(pendingIconPath, pendingIconPathDark).forEach { path ->
                 ServiceLocator.iconBitmapCache.evict(path)
                 runCatching { java.io.File(path).delete() }
             }
@@ -129,6 +142,7 @@ class EditSlotDialogFragment : DialogFragment() {
                     component = null,
                     customLabel = null,
                     customIconPath = null,
+                    customIconPathDark = null,
                     isCustomIcon = false
                 )
             )

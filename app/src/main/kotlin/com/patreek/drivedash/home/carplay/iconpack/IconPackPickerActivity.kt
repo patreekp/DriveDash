@@ -49,7 +49,10 @@ class IconPackPickerActivity : AppCompatActivity() {
         binding.styleList.adapter = styleAdapter
 
         iconAdapter = IconPackIconAdapter(lifecycleScope) { entry ->
-            setResult(Activity.RESULT_OK, Intent().putExtra(EXTRA_RESULT_ASSET_PATH, entry.assetPath))
+            val result = Intent()
+                .putExtra(EXTRA_RESULT_ASSET_PATH, entry.assetPath)
+                .putExtra(EXTRA_RESULT_ASSET_PATH_DARK, entry.darkAssetPath)
+            setResult(Activity.RESULT_OK, result)
             finish()
         }
         binding.iconGrid.layoutManager = GridLayoutManager(this, ICON_SPAN_COUNT)
@@ -79,7 +82,11 @@ class IconPackPickerActivity : AppCompatActivity() {
     companion object {
         private const val ICON_SPAN_COUNT = 5
         const val EXTRA_RESULT_ASSET_PATH = "result_asset_path"
+        const val EXTRA_RESULT_ASSET_PATH_DARK = "result_asset_path_dark"
 
         fun selectedAssetPath(intent: Intent): String? = intent.getStringExtra(EXTRA_RESULT_ASSET_PATH)
+
+        /** Null se l'icona scelta non ha una variante scura abbinata (vedi IconPackCatalog). */
+        fun selectedAssetPathDark(intent: Intent): String? = intent.getStringExtra(EXTRA_RESULT_ASSET_PATH_DARK)
     }
 }

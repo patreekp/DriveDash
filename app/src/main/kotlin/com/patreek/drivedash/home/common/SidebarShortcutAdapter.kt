@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.patreek.drivedash.core.util.resolveThemedIconPath
 import com.patreek.drivedash.core.util.withRoundedCorners
 import com.patreek.drivedash.databinding.ItemSidebarShortcutBinding
 import com.patreek.drivedash.home.carplay.GridSlot
@@ -75,8 +76,10 @@ class SidebarShortcutAdapter(
          * launcher) prima dell'icona di sistema — senza questo controllo, il mini-dock
          * mostrava sempre l'icona dell'app anche quando l'utente ne aveva scelta una custom. */
         private fun resolveIcon(slot: GridSlot, component: ComponentName): Bitmap? {
-            if (slot.isCustomIcon && slot.customIconPath != null) {
-                iconCache.loadCustomIconFromDisk(slot.customIconPath, ICON_TARGET_PX)?.let { return it }
+            val lightPath = slot.customIconPath
+            if (slot.isCustomIcon && lightPath != null) {
+                val path = resolveThemedIconPath(binding.root.context, lightPath, slot.customIconPathDark)!!
+                iconCache.loadCustomIconFromDisk(path, ICON_TARGET_PX)?.let { return it }
             }
             val cacheKey = component.flattenToString()
             return iconCache.get(cacheKey) ?: runCatching {

@@ -43,12 +43,25 @@
             android:textStyle="bold"
             android:textSize="16sp" />
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/sidebarDock"
+        <!-- Il mini-dock, a differenza della sidebar "a pillola" di Android Auto, parte dal
+             CENTRO verticale dello spazio disponibile (stile CarPlay reale), non dall'alto:
+             RecyclerView a wrap_content dentro un contenitore weight=1 con gravity
+             center_vertical, così il blocco di icone resta centrato qualunque sia il numero
+             di preferiti nel dock. -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:paddingVertical="8dp" />
+            android:orientation="vertical"
+            android:gravity="center_vertical">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/sidebarDock"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingVertical="8dp" />
+
+        </LinearLayout>
 
         <!-- Settings non è più qui: è una tile della griglia come le altre (vedi
              mockCarPlay.png e CarPlayHomeFragment.builtInTiles/launchBuiltIn). -->
@@ -80,6 +93,25 @@
             android:layout_height="match_parent" />
 
     </com.patreek.drivedash.home.common.NestedScrollableHost>
+
+    <!-- Visibile solo in modalità riordino (long-press su una tile — vedi
+         CarPlayHomeFragment.onTileLongClick): annulla senza spostare nulla. Resta a schermo
+         finché l'utente non tocca un'altra cella (sposta lì), la stessa (modifica) o questo
+         pulsante — lo swipe tra pagine intanto funziona normalmente, nessun gesto in conflitto. -->
+    <Button
+        android:id="@+id/cancelMoveButton"
+        style="@style/Widget.MaterialComponents.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_chrome_pill"
+        android:paddingHorizontal="20dp"
+        android:text="@android:string/cancel"
+        android:textColor="@color/carChromeOnChrome"
+        android:visibility="gone"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toEndOf="@id/carplaySidebar"
+        app:layout_constraintEnd_toEndOf="parent" />
 
     <LinearLayout
         android:id="@+id/pageIndicator"

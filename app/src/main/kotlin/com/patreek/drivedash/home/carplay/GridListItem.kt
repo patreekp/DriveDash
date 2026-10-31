@@ -4,14 +4,24 @@ import com.patreek.drivedash.R
 
 /**
  * Elemento visualizzato in una cella della griglia home CarPlay: o una tile fissa built-in
- * (Mappa/Musica/Calendario — apre una delle nostre Activity dedicate, niente
- * ComponentName/PackageManager coinvolti, non modificabile/rimuovibile), oppure uno slot app
- * configurabile dall'utente.
+ * (Mappa/Musica/Calendario/Impostazioni — apre una delle nostre Activity dedicate, niente
+ * ComponentName/PackageManager coinvolti, icona non riassegnabile ma spostabile nella
+ * griglia), oppure uno slot app configurabile dall'utente.
+ *
+ * [position] è sempre la posizione GLOBALE nella griglia (0-based, attraverso tutte le
+ * pagine — vedi GridConfigRepository) — per AppSlot coincide con GridSlot.slotIndex, che ora
+ * rappresenta la stessa cosa (non più un indice 0..14 nel "mezzo" della griglia).
  */
 sealed class GridListItem {
-    data class BuiltIn(val app: BuiltInApp) : GridListItem()
+    data class BuiltIn(val app: BuiltInApp, val position: Int) : GridListItem()
     data class AppSlot(val slot: GridSlot) : GridListItem()
 }
+
+val GridListItem.position: Int
+    get() = when (val item = this) {
+        is GridListItem.BuiltIn -> item.position
+        is GridListItem.AppSlot -> item.slot.slotIndex
+    }
 
 enum class BuiltInApp(val labelRes: Int, val iconRes: Int) {
     MAPS(R.string.action_open_map, R.drawable.ic_maps_tile),

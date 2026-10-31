@@ -92,6 +92,7 @@ class SettingsActivity : AppCompatActivity() {
 
         setupHomeStyle()
         setupCarPlayIconSize()
+        setupAutoIconTheme()
         setupTheme()
         setupOrientation()
         setupWallpaper()
@@ -150,6 +151,13 @@ class SettingsActivity : AppCompatActivity() {
             override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
             override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
         })
+    }
+
+    private fun setupAutoIconTheme() {
+        binding.autoIconThemeSwitch.isChecked = ServiceLocator.iconThemePreferenceRepository.isAutoIconThemeEnabled()
+        binding.autoIconThemeSwitch.setOnCheckedChangeListener { _, isChecked ->
+            ServiceLocator.iconThemePreferenceRepository.setAutoIconThemeEnabled(isChecked)
+        }
     }
 
     private fun setupTheme() {

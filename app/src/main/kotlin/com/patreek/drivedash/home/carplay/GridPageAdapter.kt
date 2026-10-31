@@ -27,10 +27,8 @@ class GridPageAdapter(
     private val builtInTileIconPreferenceRepository: BuiltInTileIconPreferenceRepository,
     private val iconSizeDp: Int,
     initialLabelColor: Int,
-    private val onSlotClick: (GridSlot) -> Unit,
-    private val onSlotLongClick: (GridSlot) -> Unit,
-    private val onBuiltInClick: (BuiltInApp) -> Unit,
-    private val onBuiltInLongClick: (BuiltInApp) -> Unit,
+    private val onTileClick: (GridListItem) -> Unit,
+    private val onTileLongClick: (GridListItem) -> Unit,
     private val onPageCountChanged: (Int) -> Unit
 ) : RecyclerView.Adapter<GridPageAdapter.PageViewHolder>() {
 
@@ -53,6 +51,16 @@ class GridPageAdapter(
         livePageAdapters.forEach { it.updateLabelColor(color) }
     }
 
+    /** Modalità riordino (vedi CarPlayHomeFragment): tutte le pagine tremano insieme, e quella
+     * presa in mano resta attenuata ovunque si trovi — anche su una pagina non visibile ora. */
+    fun setJiggling(jiggling: Boolean) {
+        livePageAdapters.forEach { it.setJiggling(jiggling) }
+    }
+
+    fun setPickedPosition(position: Int?) {
+        livePageAdapters.forEach { it.setPickedPosition(position) }
+    }
+
     override fun getItemCount(): Int = pages.size
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PageViewHolder {
@@ -69,7 +77,7 @@ class GridPageAdapter(
         }
         val pageAdapter = GridAdapter(
             packageManager, iconCache, builtInTileIconPreferenceRepository, cellSizePx, labelColor,
-            onSlotClick, onSlotLongClick, onBuiltInClick, onBuiltInLongClick
+            onTileClick, onTileLongClick
         )
         livePageAdapters.add(pageAdapter)
         recyclerView.adapter = pageAdapter

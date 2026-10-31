@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.util.AttributeSet
+import android.util.Log
 import android.widget.FrameLayout
 import androidx.core.content.getSystemService
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +28,7 @@ import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.FillExtrusionLayer
 import org.maplibre.android.style.layers.PropertyFactory
 
+private const val TAG = "MapHostView"
 private const val DEFAULT_ZOOM = 16.0
 private const val DEFAULT_TILT = 55.0 // vista inclinata/isometrica, stile Android Auto
 private const val LIGHT_STREET_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty" // ha già edifici 3D
@@ -69,13 +71,18 @@ class MapHostView @JvmOverloads constructor(
 
         val newMapView = MapView(context)
         newMapView.onCreate(null)
-        newMapView.addOnDidFailLoadingMapListener {
-            _availability.value = MapAvailabilityState.Error("Impossibile caricare lo stile mappa")
+        newMapView.addOnDidFailLoadingMapListener { errorMessage ->
+            // errorMessage era scartato prima: sullo stato Error restava solo un testo
+            // generico fisso, impossibile capire la causa reale (rete/DNS/TLS) da logcat
+            // né dall'etichetta mostrata all'utente sull'head unit.
+            Log.e(TAG, "Caricamento stile mappa fallito (style=$currentStreetStyleUrl, hasNetwork=${hasNetwork()}): $errorMessage")
+            _availability.value = MapAvailabilityState.Error(errorMessage)
         }
         mapView = newMapView
         addView(newMapView)
 
         newMapView.getMapAsync { map ->
+            Log.d(TAG, "MapLibreMap pronta, stile iniziale=$currentStreetStyleUrl")
             mapLibreMap = map
             map.uiSettings.apply {
                 isRotateGesturesEnabled = false
@@ -100,7 +107,10 @@ class MapHostView @JvmOverloads constructor(
             loadStyle(map, currentStreetStyleUrl)
 
             scope.launch {
-                _availability.value = if (hasNetwork() || tileCacheManager.cacheSizeBytes() > 0) {
+                val online = hasNetwork()
+                val cacheBytes = tileCacheManager.cacheSizeBytes()
+                Log.i(TAG, "Disponibilità mappa: hasNetwork=$online cacheSizeBytes=$cacheBytes")
+                _availability.value = if (online || cacheBytes > 0) {
                     MapAvailabilityState.Available
                 } else {
                     MapAvailabilityState.OfflineUnavailable
@@ -111,6 +121,7 @@ class MapHostView @JvmOverloads constructor(
 
     private fun loadStyle(map: MapLibreMap, styleUrl: String) {
         map.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
+            Log.d(TAG, "Stile mappa caricato con successo: $styleUrl")
             // Lo stile "liberty" (chiaro) ha già un layer di edifici 3D nativo; quello "dark"
             // no, lo aggiungiamo qui via codice sullo stesso source/source-layer vettoriale
             // (entrambi gli stili OpenFreeMap condividono lo stesso source "openmaptiles").

@@ -45,8 +45,16 @@ class CarPlayHomeFragment : Fragment() {
     private val binding get() = _binding!!
 
     private lateinit var pagerAdapter: GridPageAdapter
+    private lateinit var dockAdapter: SidebarShortcutAdapter
     private var appliedIconSizeDp: Int = -1
-    private var lastSlots: List<GridSlot> = emptyList()
+    private var appliedAutoIconTheme: Boolean = false
+    private var lastItems: List<GridListItem> = emptyList()
+
+    // Modalità riordino: long-press su una tile non vuota la "prende in mano" (vedi
+    // onTileLongClick) — non-null finché l'utente non tocca un'altra cella (sposta lì), la
+    // stessa (apre modifica) o "Annulla". Lo swipe tra pagine resta quello normale in ogni
+    // momento: niente intercettazione di touch custom, solo normali click/long-click.
+    private var moveModeTarget: GridListItem? = null
 
     // Colore etichette della griglia: segue la luminanza dello sfondo scelto (bianco su sfondi
     // scuri, nero su sfondi chiari), non il tema dell'app — vedi onStart()/setupGridPager().
@@ -60,13 +68,17 @@ class CarPlayHomeFragment : Fragment() {
     private val pickIconForBuiltIn = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        val assetPath = result.data?.let { IconPackPickerActivity.selectedAssetPath(it) } ?: return@registerForActivityResult
+        val data = result.data ?: return@registerForActivityResult
+        val assetPath = IconPackPickerActivity.selectedAssetPath(data) ?: return@registerForActivityResult
+        val darkAssetPath = IconPackPickerActivity.selectedAssetPathDark(data)
         val app = pendingBuiltInIconEdit ?: return@registerForActivityResult
         lifecycleScope.launch {
             val path = iconImportHelper.importIconFromAsset(assetPath, "builtin_${app.name}.webp")
             if (path != null) {
                 ServiceLocator.iconBitmapCache.evict(path)
-                ServiceLocator.builtInTileIconPreferenceRepository.setIconPath(app, path)
+                val darkPath = darkAssetPath?.let { iconImportHelper.importIconFromAsset(it, "builtin_${app.name}_dark.webp") }
+                darkPath?.let { ServiceLocator.iconBitmapCache.evict(it) }
+                ServiceLocator.builtInTileIconPreferenceRepository.setIconPath(app, path, darkPath)
                 setupGridPager()
             }
         }
@@ -94,9 +106,11 @@ class CarPlayHomeFragment : Fragment() {
                 updatePageIndicator(position)
             }
         })
+
+        binding.cancelMoveButton.setOnClickListener { exitMoveMode() }
         setupGridPager()
 
-        val dockAdapter = SidebarShortcutAdapter(
+        dockAdapter = SidebarShortcutAdapter(
             packageManager = requireContext().packageManager,
             iconCache = ServiceLocator.iconBitmapCache,
             iconShape = SidebarIconShape.ROUNDED_SQUARE, // "squircle" stile Apple, solo qui
@@ -113,10 +127,15 @@ class CarPlayHomeFragment : Fragment() {
         // query Room nel path di cold start di MainActivity.
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                ServiceLocator.gridConfigRepository.observeSlots().collect { slots ->
-                    lastSlots = slots
-                    pagerAdapter.submitItems(gridItems(slots))
-                    dockAdapter.submitList(slots.filter { !it.isEmpty }.take(DOCK_SLOT_COUNT))
+                ServiceLocator.gridConfigRepository.observeGridItems().collect { items ->
+                    lastItems = items
+                    pagerAdapter.submitItems(items)
+                    dockAdapter.submitList(
+                        items.filterIsInstance<GridListItem.AppSlot>()
+                            .map { it.slot }
+                            .filter { !it.isEmpty }
+                            .take(DOCK_SLOT_COUNT)
+                    )
                 }
             }
         }
@@ -130,28 +149,75 @@ class CarPlayHomeFragment : Fragment() {
      */
     private fun setupGridPager() {
         appliedIconSizeDp = ServiceLocator.carPlayIconSizePreferenceRepository.getIconSizeDp()
+        appliedAutoIconTheme = ServiceLocator.iconThemePreferenceRepository.isAutoIconThemeEnabled()
         pagerAdapter = GridPageAdapter(
             packageManager = requireContext().packageManager,
             iconCache = ServiceLocator.iconBitmapCache,
             builtInTileIconPreferenceRepository = ServiceLocator.builtInTileIconPreferenceRepository,
             iconSizeDp = appliedIconSizeDp,
             initialLabelColor = currentLabelColor,
-            onSlotClick = ::launchSlot,
-            onSlotLongClick = ::editSlot,
-            onBuiltInClick = ::launchBuiltIn,
-            onBuiltInLongClick = ::editBuiltInIcon,
+            onTileClick = ::onTileClick,
+            onTileLongClick = ::onTileLongClick,
             onPageCountChanged = ::rebuildPageIndicator
         )
+        // setupGridPager() ricrea le pagine da zero (vedi commento sopra): un eventuale
+        // riordino in corso (cambio dimensione icone dalle Impostazioni a metà gesto, raro)
+        // non ha più celle vive su cui restare visivamente attivo — esce pulito invece di
+        // lasciare lo stato interno disallineato dalla UI.
+        if (moveModeTarget != null) exitMoveMode()
         binding.gridPager.adapter = pagerAdapter
-        pagerAdapter.submitItems(gridItems(lastSlots))
+        pagerAdapter.submitItems(lastItems)
     }
 
-    /** Mappa/Musica/Calendario in testa, slot configurati dall'utente nel mezzo, Impostazioni
-     * in coda — stesso ordine del mockup di riferimento (mockCarPlay.png). */
-    private fun gridItems(slots: List<GridSlot>): List<GridListItem> =
-        listOf(BuiltInApp.MAPS, BuiltInApp.MUSIC, BuiltInApp.CALENDAR).map { GridListItem.BuiltIn(it) } +
-            slots.map { GridListItem.AppSlot(it) } +
-            GridListItem.BuiltIn(BuiltInApp.SETTINGS)
+    /** Tap su una tile: comportamento normale (apri/lancia) fuori dalla modalità riordino;
+     * se invece una tile è "in mano" (vedi onTileLongClick), il tap diventa un bersaglio —
+     * sulla stessa tile presa riapre la modifica, su un'altra la sposta lì. */
+    private fun onTileClick(item: GridListItem) {
+        val picked = moveModeTarget
+        if (picked != null) {
+            val from = picked.position
+            val to = item.position
+            exitMoveMode()
+            if (from == to) {
+                editItem(picked)
+            } else {
+                viewLifecycleOwner.lifecycleScope.launch { ServiceLocator.gridConfigRepository.moveTile(from, to) }
+            }
+            return
+        }
+        when (item) {
+            is GridListItem.BuiltIn -> launchBuiltIn(item.app)
+            is GridListItem.AppSlot -> if (!item.slot.isEmpty) launchSlot(item.slot)
+        }
+    }
+
+    /** Long-press: su uno slot vuoto resta "assegna un'app" come sempre (niente da spostare).
+     * Su una tile non vuota entra in modalità riordino — vedi onTileClick per cosa succede poi. */
+    private fun onTileLongClick(item: GridListItem) {
+        if (moveModeTarget != null) return // già in modalità riordino, ignora altri long-press
+        if (item is GridListItem.AppSlot && item.slot.isEmpty) {
+            editSlot(item.slot)
+            return
+        }
+        moveModeTarget = item
+        pagerAdapter.setJiggling(true)
+        pagerAdapter.setPickedPosition(item.position)
+        binding.cancelMoveButton.visibility = View.VISIBLE
+    }
+
+    private fun exitMoveMode() {
+        moveModeTarget = null
+        pagerAdapter.setJiggling(false)
+        pagerAdapter.setPickedPosition(null)
+        _binding?.cancelMoveButton?.visibility = View.GONE
+    }
+
+    private fun editItem(item: GridListItem) {
+        when (item) {
+            is GridListItem.BuiltIn -> editBuiltInIcon(item.app)
+            is GridListItem.AppSlot -> editSlot(item.slot)
+        }
+    }
 
     private fun launchBuiltIn(app: BuiltInApp) {
         val activityClass = when (app) {
@@ -244,6 +310,15 @@ class CarPlayHomeFragment : Fragment() {
         if (ServiceLocator.carPlayIconSizePreferenceRepository.getIconSizeDp() != appliedIconSizeDp) {
             setupGridPager()
         }
+
+        // Stesso discorso per "tema icone automatico": ricostruisce la griglia e forza il
+        // mini-dock a riprendere le icone (il suo GridSlot non cambia, solo quale variante
+        // chiara/scura va mostrata — niente a cui DiffUtil possa reagire da solo).
+        val autoIconTheme = ServiceLocator.iconThemePreferenceRepository.isAutoIconThemeEnabled()
+        if (autoIconTheme != appliedAutoIconTheme) {
+            setupGridPager()
+            dockAdapter.notifyItemRangeChanged(0, dockAdapter.itemCount)
+        }
     }
 
     override fun onStop() {
@@ -253,6 +328,7 @@ class CarPlayHomeFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        moveModeTarget = null
         _binding = null
     }
 }

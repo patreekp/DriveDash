@@ -17,3 +17,7 @@ captures/
 
 # Stato locale del tool Claude Code, non contenuto di progetto.
 .claude/
+
+# Note personali — non per il repo pubblico (il README.md invece resta tracciato).
+/PROJECT_NOTES.md
+/AI_PROJECT_PROMPT.md

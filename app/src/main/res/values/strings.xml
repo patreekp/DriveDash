@@ -62,6 +62,8 @@
     <string name="settings_theme_auto_hint">Calcolato in locale dalla posizione, nessuna connessione internet richiesta. Senza una posizione nota usa una fascia oraria fissa (20:00–7:00).</string>
     <string name="settings_carplay_icon_size">Dimensione icone CarPlay</string>
     <string name="settings_carplay_icon_size_hint">La risoluzione dell\'head unit finale può differire da quella di sviluppo: regola qui la dimensione delle icone.</string>
+    <string name="settings_auto_icon_theme">Tema icone automatico</string>
+    <string name="settings_auto_icon_theme_hint">Solo per le icone scelte dal pacchetto integrato con variante chiara/scura abbinata: passano automaticamente da una all\'altra quando cambia il tema dell\'app.</string>
     <string name="settings_orientation">Orientamento schermo</string>
     <string name="action_invert_orientation">Inverti orientamento</string>
     <string name="settings_wallpaper">Sfondo (solo pagina Home)</string>
