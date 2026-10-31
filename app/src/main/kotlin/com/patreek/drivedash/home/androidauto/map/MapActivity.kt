@@ -14,7 +14,7 @@ import com.patreek.drivedash.core.theme.AutoThemeResolver
 import com.patreek.drivedash.core.util.applyOrientationPreference
 import com.patreek.drivedash.databinding.ActivityMapBinding
 import kotlinx.coroutines.launch
-import org.maplibre.android.geometry.LatLng
+import com.mapbox.mapboxsdk.geometry.LatLng
 
 /**
  * Mappa a schermo intero, apribile da un'icona dedicata nella home CarPlay — la STESSA mappa

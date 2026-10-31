@@ -6,15 +6,15 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.DialogFragment
 import com.patreek.drivedash.databinding.FragmentOfflineRegionDownloadBinding
-import org.maplibre.android.camera.CameraPosition
-import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.Style
-import org.maplibre.android.offline.OfflineManager
-import org.maplibre.android.offline.OfflineRegion
-import org.maplibre.android.offline.OfflineRegionError
-import org.maplibre.android.offline.OfflineRegionStatus
-import org.maplibre.android.offline.OfflineTilePyramidRegionDefinition
+import com.mapbox.mapboxsdk.camera.CameraPosition
+import com.mapbox.mapboxsdk.geometry.LatLng
+import com.mapbox.mapboxsdk.maps.MapboxMap
+import com.mapbox.mapboxsdk.maps.Style
+import com.mapbox.mapboxsdk.offline.OfflineManager
+import com.mapbox.mapboxsdk.offline.OfflineRegion
+import com.mapbox.mapboxsdk.offline.OfflineRegionError
+import com.mapbox.mapboxsdk.offline.OfflineRegionStatus
+import com.mapbox.mapboxsdk.offline.OfflineTilePyramidRegionDefinition
 import java.nio.charset.Charset
 
 private const val ZOOM_MIN = 10.0
@@ -31,7 +31,7 @@ class OfflineRegionDownloadFragment : DialogFragment() {
 
     private var _binding: FragmentOfflineRegionDownloadBinding? = null
     private val binding get() = _binding!!
-    private var map: MapLibreMap? = null
+    private var map: MapboxMap? = null
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -91,33 +91,63 @@ class OfflineRegionDownloadFragment : DialogFragment() {
 
         binding.downloadProgress.progress = 0
         binding.downloadStatus.text = ""
+        // Ogni tap crea una nuova regione nel DB offline: senza questo, toccare di nuovo
+        // perché "sembra fermo" avvia N download paralleli che si contendono la stessa banda.
+        binding.startDownload.isEnabled = false
 
+        // Gli observer sopravvivono alla chiusura del dialog (il download continua finché il
+        // processo è vivo): qui si usa sempre _binding?., mai binding, per non crashare.
         OfflineManager.getInstance(requireContext()).createOfflineRegion(
             definition, metadata,
             object : OfflineManager.CreateOfflineRegionCallback {
                 override fun onCreate(offlineRegion: OfflineRegion) {
                     offlineRegion.setObserver(object : OfflineRegion.OfflineRegionObserver {
                         override fun onStatusChanged(status: OfflineRegionStatus) {
+                            val b = _binding ?: return
                             val progress = if (status.requiredResourceCount > 0) {
                                 (100.0 * status.completedResourceCount / status.requiredResourceCount).toInt()
                             } else 0
-                            binding.downloadProgress.progress = progress
+                            b.downloadProgress.progress = progress
+                            val mb = status.completedResourceSize / (1024.0 * 1024.0)
+                            b.downloadStatus.text = if (status.isComplete) {
+                                "Completato: %d risorse, %.1f MB".format(status.completedResourceCount, mb)
+                            } else {
+                                "%d%% — %d / %d risorse, %.1f MB".format(
+                                    progress, status.completedResourceCount, status.requiredResourceCount, mb
+                                )
+                            }
                             if (status.isComplete) {
-                                binding.downloadStatus.text = "100%"
+                                offlineRegion.setDownloadState(OfflineRegion.STATE_INACTIVE)
+                                b.startDownload.isEnabled = true
                             }
                         }
 
                         override fun onError(error: OfflineRegionError) {
-                            binding.downloadStatus.text = error.message
+                            val b = _binding ?: return
+                            // REASON_CONNECTION (timeout, rete giù) è transitorio: MapLibre
+                            // riprova da solo la stessa risorsa. Mostrarlo come errore secco
+                            // faceva sembrare il download fallito mentre stava proseguendo.
+                            if (error.reason == OfflineRegionError.REASON_CONNECTION) {
+                                b.downloadStatus.text = "Connessione lenta, nuovo tentativo in corso…"
+                            } else {
+                                b.downloadStatus.text = "Errore: ${error.message}"
+                            }
                         }
 
-                        override fun mapboxTileCountLimitExceeded(limit: Long) {}
+                        override fun mapboxTileCountLimitExceeded(limit: Long) {
+                            val b = _binding ?: return
+                            offlineRegion.setDownloadState(OfflineRegion.STATE_INACTIVE)
+                            b.downloadStatus.text = "Area troppo grande (limite $limit tile): ingrandisci la mappa e riprova"
+                            b.startDownload.isEnabled = true
+                        }
                     })
                     offlineRegion.setDownloadState(OfflineRegion.STATE_ACTIVE)
                 }
 
                 override fun onError(error: String) {
-                    binding.downloadStatus.text = error
+                    val b = _binding ?: return
+                    b.downloadStatus.text = "Errore: $error"
+                    b.startDownload.isEnabled = true
                 }
             }
         )

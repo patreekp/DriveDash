@@ -13,6 +13,8 @@
     <string name="action_pick_custom_icon">Scegli dal dispositivo</string>
     <string name="action_pick_icon_pack">Scegli dal pacchetto icone</string>
     <string name="action_reset_default_icon">Ripristina predefinita</string>
+    <string name="action_remove_from_home">Rimuovi dalla home</string>
+    <string name="action_add_widget">Aggiungi widget: %1$s</string>
     <string name="icon_picker_choose_style">Scegli stile</string>
     <string name="label_hint">Etichetta</string>
 
@@ -45,7 +47,7 @@
     <string name="obd_error">Errore di connessione</string>
     <string name="obd_mock">Dati simulati</string>
     <string name="obd_value_unavailable">--</string>
-    <string name="obd_action_dtc">Codici errore</string>
+    <string name="obd_action_dtc">Status:</string>
     <string name="obd_action_reset_dtc">Azzera codici</string>
     <string name="obd_confirm_reset_dtc">Azzerare tutti i codici diagnostici memorizzati?</string>
 
@@ -87,4 +89,14 @@
     <string name="settings_info_title">Info</string>
     <string name="settings_info_version">Versione %1$s</string>
     <string name="settings_info_repo">Codice sorgente: github.com/patreekp/DriveDash</string>
+    <string name="update_check">Controlla aggiornamenti</string>
+    <string name="update_checking">Controllo in corso…</string>
+    <string name="update_unreachable">Impossibile contattare GitHub. Controlla la connessione e riprova.</string>
+    <string name="update_up_to_date">Hai già l\'ultima versione (%1$s).</string>
+    <string name="update_available">Disponibile la versione %1$s (%2$.1f MB)</string>
+    <string name="update_download_install">Scarica e installa %1$s</string>
+    <string name="update_install">Installa %1$s</string>
+    <string name="update_downloading">Download: %1$.1f / %2$.1f MB</string>
+    <string name="update_download_failed">Download non riuscito (codice %1$d). Riprova.</string>
+    <string name="update_grant_permission">Consenti a DriveDash di installare app, poi torna qui e premi di nuovo il pulsante.</string>
 </resources>

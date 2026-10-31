@@ -20,8 +20,31 @@ abstract class GridDatabase : RoomDatabase() {
                     context.applicationContext,
                     GridDatabase::class.java,
                     "grid_config.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addCallback(SEED_DEFAULT_LAYOUT)
+                    .build().also { instance = it }
             }
+    }
+}
+
+/**
+ * Su installazione pulita Room crea direttamente lo schema v3 senza eseguire migrazioni: le
+ * tile integrate (inserite solo da MIGRATION_1_2) non esisterebbero e la griglia resterebbe
+ * senza Mappa/Musica/Calendario/Impostazioni — Impostazioni irraggiungibile. Stesso layout
+ * iniziale della migrazione.
+ */
+private val SEED_DEFAULT_LAYOUT = object : RoomDatabase.Callback() {
+    override fun onCreate(db: SupportSQLiteDatabase) {
+        fun builtIn(position: Int, name: String) = db.execSQL(
+            "INSERT OR IGNORE INTO grid_tiles (position, kind, builtInName, isCustomIcon) VALUES ($position, 'BUILTIN', '$name', 0)"
+        )
+        builtIn(0, "MAPS")
+        builtIn(1, "MUSIC")
+        builtIn(2, "CALENDAR")
+        for (slotIndex in 0 until 15) {
+            db.execSQL("INSERT OR IGNORE INTO grid_tiles (position, kind, isCustomIcon) VALUES (${slotIndex + 3}, 'EMPTY', 0)")
+        }
+        builtIn(18, "SETTINGS")
     }
 }
 

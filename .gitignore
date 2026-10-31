@@ -9,6 +9,7 @@ captures/
 .cxx/
 *.apk
 *.keystore
+*.jks
 
 # Materiale di riferimento/lavorazione, non necessario a runtime (gli asset effettivamente
 # usati dall'app vivono in app/src/main/assets, quelli sì versionati).

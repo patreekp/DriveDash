@@ -1,0 +1,57 @@
+# Release automatica: push di un tag "v<versione>" (es. `git tag v0.2.0 && git push origin v0.2.0`)
+# → build release firmata → GitHub Release con un APK per ABI + universale. L'app la trova da
+# Impostazioni → Info → "Controlla aggiornamenti" (vedi core/update/AppUpdater.kt).
+#
+# Secrets richiesti (Settings → Secrets and variables → Actions):
+#   RELEASE_KEYSTORE_BASE64    keystore .jks codificato base64
+#   RELEASE_KEYSTORE_PASSWORD  RELEASE_KEY_ALIAS  RELEASE_KEY_PASSWORD
+# La chiave non deve MAI cambiare: un APK firmato diversamente non si installa sopra quello
+# esistente e l'auto-aggiornamento si rompe (vedi signingConfigs in app/build.gradle.kts).
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # serve la storia completa per contare i commit (versionCode)
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build APK release firmati
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          echo "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+          export RELEASE_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          VERSION="${GITHUB_REF_NAME#v}"
+          # versionCode = numero di commit: cresce sempre, nessun valore da ricordare a mano.
+          VERSION_CODE=$(git rev-list --count HEAD)
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease -PversionName="$VERSION" -PversionCode="$VERSION_CODE" --console=plain
+          mkdir dist
+          for apk in app/build/outputs/apk/release/app-*-release.apk; do
+            abi=$(basename "$apk" | sed -E 's/^app-(.*)-release\.apk$/\1/')
+            cp "$apk" "dist/DriveDash-$VERSION-$abi.apk"
+          done
+          ls -la dist
+
+      - name: Pubblica GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.apk --title "DriveDash ${GITHUB_REF_NAME#v}" --generate-notes

@@ -29,8 +29,9 @@ import com.patreek.drivedash.home.androidauto.media.MediaSessionWatcher
 import com.patreek.drivedash.home.androidauto.media.NotificationAccess
 import com.patreek.drivedash.home.common.SidebarShortcutAdapter
 import com.patreek.drivedash.home.carplay.GridSlot
+import com.patreek.drivedash.home.carplay.drawer.AppDrawerActivity
 import kotlinx.coroutines.launch
-import org.maplibre.android.geometry.LatLng
+import com.mapbox.mapboxsdk.geometry.LatLng
 
 private const val SIDEBAR_SLOT_COUNT = 6
 
@@ -79,6 +80,9 @@ class AndroidAutoHomeFragment : Fragment() {
         }
         binding.openSettings.setOnClickListener {
             startActivity(Intent(requireContext(), com.patreek.drivedash.settings.SettingsActivity::class.java))
+        }
+        binding.openAppDrawer.setOnClickListener {
+            startActivity(AppDrawerActivity.launchIntent(requireContext(), selectionMode = false))
         }
         binding.toggleMapStyle.setOnClickListener {
             binding.mapHost.toggleMapStyle()

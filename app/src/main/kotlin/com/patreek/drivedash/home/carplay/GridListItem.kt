@@ -23,11 +23,16 @@ val GridListItem.position: Int
         is GridListItem.AppSlot -> item.slot.slotIndex
     }
 
-enum class BuiltInApp(val labelRes: Int, val iconRes: Int) {
-    MAPS(R.string.action_open_map, R.drawable.ic_maps_tile),
-    MUSIC(R.string.action_open_music, R.drawable.ic_music_tile),
-    CALENDAR(R.string.action_open_calendar, R.drawable.ic_calendar_tile),
+/** [defaultIconAsset]: icona di default dal pacchetto integrato "iOS 27" (assets/launcher_icons,
+ * variante scura con suffisso `_dark` usata se "tema icone automatico" è attivo) — null = usa
+ * il drawable [iconRes]. Un'icona scelta dall'utente ha sempre la precedenza. */
+enum class BuiltInApp(val labelRes: Int, val iconRes: Int, val defaultIconAsset: String?) {
+    MAPS(R.string.action_open_map, R.drawable.ic_maps_tile, "launcher_icons/ios27_maps.png"),
+    MUSIC(R.string.action_open_music, R.drawable.ic_music_tile, "launcher_icons/ios27_music.png"),
+    CALENDAR(R.string.action_open_calendar, R.drawable.ic_calendar_tile, "launcher_icons/ios27_calendar.png"),
     // Non più nella sidebar (vedi mockCarPlay.png, dove "Settings" è una tile della griglia
     // come le altre) — ultima tile, dopo gli slot configurati dall'utente.
-    SETTINGS(R.string.settings_title, R.drawable.ic_settings_tile)
+    SETTINGS(R.string.settings_title, R.drawable.ic_settings_tile, null);
+
+    val defaultIconAssetDark: String? get() = defaultIconAsset?.replace(".png", "_dark.png")
 }

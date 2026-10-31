@@ -16,17 +16,17 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import org.maplibre.android.camera.CameraPosition
-import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.location.LocationComponentActivationOptions
-import org.maplibre.android.location.modes.CameraMode
-import org.maplibre.android.location.modes.RenderMode
-import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.MapView
-import org.maplibre.android.maps.Style
-import org.maplibre.android.style.expressions.Expression
-import org.maplibre.android.style.layers.FillExtrusionLayer
-import org.maplibre.android.style.layers.PropertyFactory
+import com.mapbox.mapboxsdk.camera.CameraPosition
+import com.mapbox.mapboxsdk.geometry.LatLng
+import com.mapbox.mapboxsdk.location.LocationComponentActivationOptions
+import com.mapbox.mapboxsdk.location.modes.CameraMode
+import com.mapbox.mapboxsdk.location.modes.RenderMode
+import com.mapbox.mapboxsdk.maps.MapboxMap
+import com.mapbox.mapboxsdk.maps.MapView
+import com.mapbox.mapboxsdk.maps.Style
+import com.mapbox.mapboxsdk.style.expressions.Expression
+import com.mapbox.mapboxsdk.style.layers.FillExtrusionLayer
+import com.mapbox.mapboxsdk.style.layers.PropertyFactory
 
 private const val TAG = "MapHostView"
 private const val DEFAULT_ZOOM = 16.0
@@ -52,7 +52,7 @@ class MapHostView @JvmOverloads constructor(
 ) : FrameLayout(context, attrs) {
 
     private var mapView: MapView? = null
-    private var mapLibreMap: MapLibreMap? = null
+    private var mapLibreMap: MapboxMap? = null
     private var satelliteMode = false
     private var locationEnabled = false
     private var pendingEnableMyLocation = false
@@ -82,7 +82,7 @@ class MapHostView @JvmOverloads constructor(
         addView(newMapView)
 
         newMapView.getMapAsync { map ->
-            Log.d(TAG, "MapLibreMap pronta, stile iniziale=$currentStreetStyleUrl")
+            Log.d(TAG, "MapboxMap pronta, stile iniziale=$currentStreetStyleUrl")
             mapLibreMap = map
             map.uiSettings.apply {
                 isRotateGesturesEnabled = false
@@ -119,7 +119,7 @@ class MapHostView @JvmOverloads constructor(
         }
     }
 
-    private fun loadStyle(map: MapLibreMap, styleUrl: String) {
+    private fun loadStyle(map: MapboxMap, styleUrl: String) {
         map.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
             Log.d(TAG, "Stile mappa caricato con successo: $styleUrl")
             // Lo stile "liberty" (chiaro) ha già un layer di edifici 3D nativo; quello "dark"
@@ -156,7 +156,7 @@ class MapHostView @JvmOverloads constructor(
     }
 
     @SuppressLint("MissingPermission")
-    private fun enableMyLocationInternal(map: MapLibreMap) {
+    private fun enableMyLocationInternal(map: MapboxMap) {
         val style = map.style ?: run { pendingEnableMyLocation = true; return }
         pendingEnableMyLocation = false
         val locationComponent = map.locationComponent
@@ -186,11 +186,11 @@ class MapHostView @JvmOverloads constructor(
     fun isSatelliteMode(): Boolean = satelliteMode
 
     fun zoomIn() {
-        mapLibreMap?.let { it.animateCamera(org.maplibre.android.camera.CameraUpdateFactory.zoomIn()) }
+        mapLibreMap?.let { it.animateCamera(com.mapbox.mapboxsdk.camera.CameraUpdateFactory.zoomIn()) }
     }
 
     fun zoomOut() {
-        mapLibreMap?.let { it.animateCamera(org.maplibre.android.camera.CameraUpdateFactory.zoomOut()) }
+        mapLibreMap?.let { it.animateCamera(com.mapbox.mapboxsdk.camera.CameraUpdateFactory.zoomOut()) }
     }
 
     fun onResumeMap() {

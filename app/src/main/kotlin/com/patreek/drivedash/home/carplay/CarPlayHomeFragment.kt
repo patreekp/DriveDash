@@ -196,7 +196,7 @@ class CarPlayHomeFragment : Fragment() {
     private fun onTileLongClick(item: GridListItem) {
         if (moveModeTarget != null) return // già in modalità riordino, ignora altri long-press
         if (item is GridListItem.AppSlot && item.slot.isEmpty) {
-            editSlot(item.slot)
+            onEmptySlotLongClick(item.slot)
             return
         }
         moveModeTarget = item
@@ -212,9 +212,34 @@ class CarPlayHomeFragment : Fragment() {
         _binding?.cancelMoveButton?.visibility = View.GONE
     }
 
+    /** Cella vuota: oltre ad "assegna un'app", propone i widget integrati non presenti in
+     * griglia (rimossi in precedenza) — unico modo per riaggiungerli alla home. */
+    private fun onEmptySlotLongClick(slot: GridSlot) {
+        val onGrid = lastItems.filterIsInstance<GridListItem.BuiltIn>().map { it.app }.toSet()
+        val missing = BuiltInApp.values().filter { it !in onGrid }
+        if (missing.isEmpty()) {
+            editSlot(slot)
+            return
+        }
+        val labels = listOf(getString(R.string.action_pick_app)) +
+            missing.map { getString(R.string.action_add_widget, getString(it.labelRes)) }
+        AlertDialog.Builder(requireContext())
+            .setItems(labels.toTypedArray()) { _, which ->
+                if (which == 0) {
+                    editSlot(slot)
+                } else {
+                    val app = missing[which - 1]
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        ServiceLocator.gridConfigRepository.placeBuiltIn(slot.slotIndex, app)
+                    }
+                }
+            }
+            .show()
+    }
+
     private fun editItem(item: GridListItem) {
         when (item) {
-            is GridListItem.BuiltIn -> editBuiltInIcon(item.app)
+            is GridListItem.BuiltIn -> editBuiltIn(item)
             is GridListItem.AppSlot -> editSlot(item.slot)
         }
     }
@@ -229,18 +254,27 @@ class CarPlayHomeFragment : Fragment() {
         startActivity(Intent(requireContext(), activityClass))
     }
 
-    /** Long-press su Mappa/Musica/Calendario: a differenza degli slot app, queste tile non
-     * cambiano l'app assegnata, solo l'icona (vedi BuiltInTileIconPreferenceRepository). */
-    private fun editBuiltInIcon(app: BuiltInApp) {
+    /** Modifica di un widget integrato: a differenza degli slot app non cambia l'app assegnata,
+     * solo l'icona (vedi BuiltInTileIconPreferenceRepository) — oppure lo toglie dalla home
+     * (riaggiungibile da una cella vuota, vedi onEmptySlotLongClick). Impostazioni non è
+     * rimovibile: sulla home CarPlay è l'unico accesso alle impostazioni. */
+    private fun editBuiltIn(item: GridListItem.BuiltIn) {
+        val app = item.app
         pendingBuiltInIconEdit = app
+        val actions = mutableListOf(getString(R.string.action_pick_icon_pack), getString(R.string.action_reset_default_icon))
+        if (app != BuiltInApp.SETTINGS) actions += getString(R.string.action_remove_from_home)
         AlertDialog.Builder(requireContext())
             .setTitle(app.labelRes)
-            .setItems(arrayOf(getString(R.string.action_pick_icon_pack), getString(R.string.action_reset_default_icon))) { _, which ->
-                if (which == 0) {
-                    pickIconForBuiltIn.launch(Intent(requireContext(), IconPackPickerActivity::class.java))
-                } else {
-                    ServiceLocator.builtInTileIconPreferenceRepository.clearIconPath(app)
-                    setupGridPager()
+            .setItems(actions.toTypedArray()) { _, which ->
+                when (which) {
+                    0 -> pickIconForBuiltIn.launch(Intent(requireContext(), IconPackPickerActivity::class.java))
+                    1 -> {
+                        ServiceLocator.builtInTileIconPreferenceRepository.clearIconPath(app)
+                        setupGridPager()
+                    }
+                    2 -> viewLifecycleOwner.lifecycleScope.launch {
+                        ServiceLocator.gridConfigRepository.removeBuiltIn(item.position)
+                    }
                 }
             }
             .show()

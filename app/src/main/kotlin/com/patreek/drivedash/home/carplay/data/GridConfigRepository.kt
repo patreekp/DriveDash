@@ -48,6 +48,42 @@ class GridConfigRepository(context: Context) {
         )
     }
 
+    /** Mette una tile integrata (widget Mappa/Musica/Calendario/Impostazioni) in [position],
+     * di norma una cella vuota — così un widget rimosso si può riaggiungere. */
+    suspend fun placeBuiltIn(position: Int, app: BuiltInApp) {
+        dao.upsert(
+            GridTileEntity(
+                position = position,
+                kind = GRID_TILE_KIND_BUILTIN,
+                builtInName = app.name,
+                packageName = null,
+                className = null,
+                customLabel = null,
+                customIconPath = null,
+                customIconPathDark = null,
+                isCustomIcon = false
+            )
+        )
+    }
+
+    /** Toglie un widget dalla griglia: la cella diventa vuota (il totale di celle resta
+     * GRID_TILE_COUNT) e il widget torna disponibile in "Aggiungi widget" sulle celle vuote. */
+    suspend fun removeBuiltIn(position: Int) {
+        dao.upsert(
+            GridTileEntity(
+                position = position,
+                kind = GRID_TILE_KIND_EMPTY,
+                builtInName = null,
+                packageName = null,
+                className = null,
+                customLabel = null,
+                customIconPath = null,
+                customIconPathDark = null,
+                isCustomIcon = false
+            )
+        )
+    }
+
     /** Riordino drag-and-drop: sposta la tile da [fromPosition] a [toPosition] (indici globali,
      * 0..GRID_TILE_COUNT-1) e riassegna le posizioni di tutte le altre di conseguenza (shift di
      * un passo), poi persiste l'intera sequenza in un colpo solo. Funziona allo stesso modo per

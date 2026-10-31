@@ -143,6 +143,10 @@ class GridAdapter(
                 val path = resolveThemedIconPath(context, customPath, darkPath)!!
                 iconCache.loadCustomIconFromDisk(path, ICON_TARGET_PX)?.let { return it }
             }
+            app.defaultIconAsset?.let { light ->
+                val asset = resolveThemedIconPath(context, light, app.defaultIconAssetDark)!!
+                iconCache.loadAssetIcon(asset)?.let { return it }
+            }
             val cacheKey = "__builtin_${app.name}__"
             iconCache.get(cacheKey)?.let { return it }
             val drawable = AppCompatResources.getDrawable(context, app.iconRes) ?: return null

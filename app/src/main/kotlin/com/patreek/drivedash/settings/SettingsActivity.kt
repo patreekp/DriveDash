@@ -21,6 +21,9 @@ import com.patreek.drivedash.core.prefs.CarPlayIconSizePreferenceRepository
 import com.patreek.drivedash.core.prefs.HomeStyle
 import com.patreek.drivedash.core.theme.AutoThemeResolver
 import com.patreek.drivedash.core.theme.ThemeMode
+import com.patreek.drivedash.core.update.AppUpdater
+import com.patreek.drivedash.core.update.DownloadProgress
+import com.patreek.drivedash.core.update.ReleaseInfo
 import com.patreek.drivedash.core.util.applyOrientationPreference
 import com.patreek.drivedash.core.wallpaper.WallpaperImportHelper
 import com.patreek.drivedash.core.wallpaper.applyHomeWallpaper
@@ -117,6 +120,90 @@ class SettingsActivity : AppCompatActivity() {
                 // minimale): nessun crash, semplicemente non succede nulla.
             }
         }
+
+        binding.updateButton.setOnClickListener { onUpdateButtonClick() }
+    }
+
+    private val appUpdater by lazy { AppUpdater(this) }
+
+    // Pulsante a tre stati: controlla → (se c'è una versione nuova) scarica e installa →
+    // installa (file già scaricato, es. al ritorno dalla schermata del permesso installazione).
+    private var availableRelease: ReleaseInfo? = null
+    private var updateBusy = false
+
+    private fun onUpdateButtonClick() {
+        if (updateBusy) return
+        val release = availableRelease
+        if (release == null) checkForUpdate() else downloadAndInstall(release)
+    }
+
+    private fun checkForUpdate() {
+        updateBusy = true
+        binding.updateButton.isEnabled = false
+        showUpdateStatus(getString(R.string.update_checking))
+        lifecycleScope.launch {
+            val release = appUpdater.fetchLatestRelease()
+            updateBusy = false
+            binding.updateButton.isEnabled = true
+            when {
+                release == null -> showUpdateStatus(getString(R.string.update_unreachable))
+                !appUpdater.isNewer(release) ->
+                    showUpdateStatus(getString(R.string.update_up_to_date, appUpdater.installedVersionName()))
+                else -> {
+                    availableRelease = release
+                    showUpdateStatus(getString(R.string.update_available, release.versionName, release.sizeBytes / MB))
+                    binding.updateButton.text = if (appUpdater.alreadyDownloaded(release) != null) {
+                        getString(R.string.update_install, release.versionName)
+                    } else {
+                        getString(R.string.update_download_install, release.versionName)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun downloadAndInstall(release: ReleaseInfo) {
+        appUpdater.alreadyDownloaded(release)?.let { file ->
+            installUpdate(file, release)
+            return
+        }
+        updateBusy = true
+        binding.updateButton.isEnabled = false
+        binding.updateProgress.progress = 0
+        binding.updateProgress.visibility = View.VISIBLE
+        lifecycleScope.launch {
+            appUpdater.download(release) { progress ->
+                when (progress) {
+                    is DownloadProgress.Running -> {
+                        if (progress.totalBytes > 0) {
+                            binding.updateProgress.progress = (100 * progress.downloadedBytes / progress.totalBytes).toInt()
+                        }
+                        showUpdateStatus(getString(R.string.update_downloading, progress.downloadedBytes / MB, progress.totalBytes / MB))
+                    }
+                    is DownloadProgress.Done -> {
+                        binding.updateProgress.visibility = View.GONE
+                        binding.updateButton.text = getString(R.string.update_install, release.versionName)
+                        installUpdate(progress.file, release)
+                    }
+                    is DownloadProgress.Failed -> {
+                        binding.updateProgress.visibility = View.GONE
+                        showUpdateStatus(getString(R.string.update_download_failed, progress.reason))
+                    }
+                }
+            }
+            updateBusy = false
+            binding.updateButton.isEnabled = true
+        }
+    }
+
+    private fun installUpdate(file: java.io.File, release: ReleaseInfo) {
+        binding.updateButton.text = getString(R.string.update_install, release.versionName)
+        if (!appUpdater.install(file)) showUpdateStatus(getString(R.string.update_grant_permission))
+    }
+
+    private fun showUpdateStatus(text: String) {
+        binding.updateStatus.text = text
+        binding.updateStatus.visibility = View.VISIBLE
     }
 
     private fun setupHomeStyle() {
@@ -286,3 +373,5 @@ class SettingsActivity : AppCompatActivity() {
             PackageManager.PERMISSION_GRANTED
     }
 }
+
+private const val MB = 1024.0 * 1024.0

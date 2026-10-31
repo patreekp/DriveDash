@@ -51,12 +51,23 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/sidebar"
+        <!-- Stessa tecnica del mini-dock CarPlay: RecyclerView a wrap_content dentro un
+             contenitore weight=1 con gravity center_vertical, così le app restano centrate
+             verticalmente qualunque sia il loro numero (prima partivano dall'alto). -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:paddingVertical="12dp" />
+            android:orientation="vertical"
+            android:gravity="center_vertical">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/sidebar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingVertical="8dp" />
+
+        </LinearLayout>
 
         <ImageButton
             android:id="@+id/openSettings"
@@ -66,6 +77,17 @@
             android:background="@drawable/bg_sidebar_icon_button"
             android:src="@drawable/ic_settings"
             android:contentDescription="@string/settings_title" />
+
+        <!-- Launcher di tutte le app, come il pulsante griglia di Android Auto reale. -->
+        <ImageButton
+            android:id="@+id/openAppDrawer"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:padding="12dp"
+            android:background="@drawable/bg_sidebar_icon_button"
+            android:src="@drawable/ic_apps"
+            android:contentDescription="@string/action_open_app_drawer" />
 
     </LinearLayout>
 

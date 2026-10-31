@@ -52,6 +52,17 @@ class IconBitmapCache(private val context: Context) {
         return bitmap
     }
 
+    /** Icona bundle nell'app (assets), es. le icone di default "iOS 27" delle tile integrate. */
+    fun loadAssetIcon(assetPath: String): Bitmap? {
+        val key = "asset:$assetPath"
+        cache.get(key)?.let { return it }
+        val bitmap = runCatching {
+            context.assets.open(assetPath).use { BitmapFactory.decodeStream(it) }
+        }.getOrNull() ?: return null
+        cache.put(key, bitmap)
+        return bitmap
+    }
+
     private fun calculateInSampleSize(width: Int, height: Int, targetSizePx: Int): Int {
         var sampleSize = 1
         var halfW = width / 2

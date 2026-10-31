@@ -12,8 +12,27 @@ android {
         applicationId = "com.patreek.drivedash"
         minSdk = 21
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // In CI (.github/workflows/release.yml) arrivano dal tag e dal numero di commit, così
+        // ogni release ha un versionCode crescente senza doverlo ricordare a mano. In locale
+        // restano i default: una build locale risulta sempre "più vecchia" di qualunque release.
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
+        versionName = (findProperty("versionName") as String?) ?: "0.1.0"
+    }
+
+    // Chiave di firma delle release: vive SOLO nei secrets del repo GitHub (vedi
+    // .github/workflows/release.yml) — mai nel repo, mai legata a un PC. Deve restare SEMPRE
+    // la stessa: Android rifiuta un aggiornamento firmato con una chiave diversa
+    // (INSTALL_FAILED_UPDATE_INCOMPATIBLE) e l'auto-aggiornamento smetterebbe di funzionare.
+    val releaseKeystore = System.getenv("RELEASE_KEYSTORE_FILE")
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
     }
 
     sourceSets {
@@ -27,6 +46,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
         }
         debug {
             isMinifyEnabled = false
@@ -85,7 +105,12 @@ dependencies {
     // Mappa vettoriale 3D (edifici in prospettiva, stile Android Auto) per la home
     // Android Auto-style. Stile gratuito "liberty" di OpenFreeMap (nessuna API key),
     // supporta offline via OfflineManager. Sostituisce osmdroid (solo raster 2D).
-    implementation("org.maplibre.gl:android-sdk:11.4.0")
+    // Fermi alla 10.3.x: dalla 11.0 MapLibre richiede OpenGL ES 3.0, ma il head unit
+    // (Mali-450 MP) ha solo ES 2.0 -> eglChooseConfig fallisce e la mappa resta bianca.
+    implementation("org.maplibre.gl:android-sdk:10.3.7")
+    // Già dipendenza runtime di MapLibre, dichiarata per poter passare un client con timeout e
+    // parallelismo adatti al Wi-Fi lento del head unit (vedi MapTileCacheManager).
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
