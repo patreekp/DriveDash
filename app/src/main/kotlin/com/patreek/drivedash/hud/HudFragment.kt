@@ -5,11 +5,13 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.PlaybackState
 import android.os.Bundle
 import android.os.Looper
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -96,11 +98,15 @@ class HudFragment : Fragment() {
         binding.nowPlaying.onZoneTapped = { zone ->
             val controls = mediaController?.transportControls
             when (zone) {
-                HudNowPlayingView.Zone.PREVIOUS -> controls?.skipToPrevious()
-                HudNowPlayingView.Zone.NEXT -> controls?.skipToNext()
-                HudNowPlayingView.Zone.PLAY_PAUSE ->
-                    if (mediaController?.playbackState?.state == PlaybackState.STATE_PLAYING) controls?.pause()
-                    else controls?.play()
+                HudNowPlayingView.Zone.PREVIOUS ->
+                    controls?.skipToPrevious() ?: sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+                HudNowPlayingView.Zone.NEXT ->
+                    controls?.skipToNext() ?: sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
+                HudNowPlayingView.Zone.PLAY_PAUSE -> when {
+                    controls == null -> sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                    mediaController?.playbackState?.state == PlaybackState.STATE_PLAYING -> controls.pause()
+                    else -> controls.play()
+                }
             }
         }
         val watcher = MediaSessionWatcher(requireContext().applicationContext)
@@ -181,8 +187,7 @@ class HudFragment : Fragment() {
             PackageManager.PERMISSION_GRANTED
     }
 
-    /** Riquadro brano visibile in riproduzione e in pausa (così il tap centrale può riprendere
-     * la riproduzione); nascosto se non c'è nessun brano o la sessione è ferma. */
+    /** Riquadro sempre visibile: brano in riproduzione/pausa, altrimenti vuoto (grigio). */
     private fun renderNowPlaying(controller: MediaController?) {
         mediaController = controller
         val box = _binding?.nowPlaying ?: return
@@ -191,8 +196,8 @@ class HudFragment : Fragment() {
             state == PlaybackState.STATE_BUFFERING
         val metadata = controller?.metadata
         val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
-        if (!active || title.isNullOrBlank()) {
-            box.visibility = View.GONE
+        if (!active || metadata == null || title.isNullOrBlank()) {
+            box.setTrack(null, null, null)
             return
         }
         box.setTrack(
@@ -201,7 +206,14 @@ class HudFragment : Fragment() {
             title = title,
             album = metadata.getString(MediaMetadata.METADATA_KEY_ALBUM)
         )
-        box.visibility = View.VISIBLE
+    }
+
+    /** Senza sessione multimediale attiva (es. app chiusa) si invia il tasto multimediale di
+     * sistema: lo riceve l'ultima app che ha suonato, che così può ripartire. */
+    private fun sendMediaKey(keyCode: Int) {
+        val audio = requireContext().getSystemService(AudioManager::class.java) ?: return
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
     }
 
     private suspend fun observeSnapshot() {

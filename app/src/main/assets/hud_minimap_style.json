@@ -532,9 +532,9 @@
       "zoom"
      ],
      13,
-     4,
+     5.5,
      17,
-     7
+     9.5
     ],
     "circle-color": [
      "match",
@@ -553,7 +553,7 @@
      "#6CCFD8"
     ],
     "circle-stroke-color": "#1A1A1A",
-    "circle-stroke-width": 1.2,
+    "circle-stroke-width": 1.5,
     "circle-pitch-alignment": "map"
    }
   },

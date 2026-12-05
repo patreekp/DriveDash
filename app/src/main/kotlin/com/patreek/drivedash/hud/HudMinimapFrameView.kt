@@ -7,12 +7,15 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
 import android.view.View
+import kotlin.math.cos
+import kotlin.math.sin
 
 private val RING = Color.parseColor("#B7B4A8")
 private val RING_INNER_EDGE = Color.parseColor("#4A4840")
 private val RING_OUTER_EDGE = Color.parseColor("#6E6C62")
 private val PLAYER = Color.parseColor("#3CD23C")
 private val PLAYER_EDGE = Color.parseColor("#145214")
+private val DOT_EDGE = Color.parseColor("#1A1A1A")
 private val NO_FIX_TEXT = Color.parseColor("#C9CCC9")
 
 /**
@@ -20,7 +23,8 @@ private val NO_FIX_TEXT = Color.parseColor("#C9CCC9")
  * ciò che sta fuori dal cerchio — la MapView è una SurfaceView, non ritagliabile con un clip,
  * ma le View disegnate sopra la coprono normalmente), anello grigio spesso, triangolo verde
  * del giocatore fisso al centro (mappa "heading-up": è la mappa a ruotare). I pallini colorati
- * dei punti di interesse sono un layer dello stile della mappa, non disegnati qui.
+ * dei punti di interesse dentro il cerchio sono un layer dello stile della mappa; qui si
+ * disegnano solo quelli vicini ma fuori vista, agganciati sull'anello ([edgeDots]).
  */
 internal class HudMinimapFrameView(context: Context) : View(context) {
 
@@ -30,6 +34,16 @@ internal class HudMinimapFrameView(context: Context) : View(context) {
             field = value
             invalidate()
         }
+
+    var edgeDots: List<HudPoi.EdgeDot> = emptyList()
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
+    /** Raggio interno dell'anello: il bordo del cerchio di mappa visibile. */
+    val innerRadiusPx: Float get() = ringRadius - ringWidth / 2f
 
     private val maskPath = Path().apply { fillType = Path.FillType.EVEN_ODD }
     private val playerPath = Path()
@@ -85,6 +99,19 @@ internal class HudMinimapFrameView(context: Context) : View(context) {
         canvas.drawCircle(center, center, ringRadius - ringWidth / 2f, stroke)
         stroke.color = RING_OUTER_EDGE
         canvas.drawCircle(center, center, ringRadius + ringWidth / 2f, stroke)
+
+        // Pallini dei punti fuori vista, sull'anello nella loro direzione.
+        val dotRadius = ringWidth * 0.62f
+        stroke.color = DOT_EDGE
+        stroke.strokeWidth = size * 0.006f
+        for (dot in edgeDots) {
+            val angle = Math.toRadians(dot.screenAngleDeg.toDouble())
+            val x = center + ringRadius * sin(angle).toFloat()
+            val y = center - ringRadius * cos(angle).toFloat()
+            fill.color = dot.color
+            canvas.drawCircle(x, y, dotRadius, fill)
+            canvas.drawCircle(x, y, dotRadius, stroke)
+        }
 
         fill.color = PLAYER
         canvas.drawPath(playerPath, fill)

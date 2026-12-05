@@ -18,6 +18,8 @@ private val BORDER_DARK = Color.parseColor("#3A3D24")
 private val HEADER = Color.parseColor("#9A9A9A")
 private val LINE = Color.WHITE
 private val SHADOW = Color.parseColor("#C0000000")
+// Riquadro vuoto (nessun brano): grigio traslucido senza bordo, come nel gioco a radio spenta.
+private val EMPTY_FILL = Color.parseColor("#8C5A5C58")
 
 // Proporzioni della cornice: la parte sinistra del bordo superiore è più alta (linguetta
 // dell'intestazione) e scende con una diagonale a circa un terzo della larghezza.
@@ -29,6 +31,9 @@ private const val TAB_DROP_FRACTION = 0.11f
  * Riquadro "brano in riproduzione" in alto a sinistra dell'HUD: intestazione piccola grigia,
  * poi artista, "titolo" tra virgolette e album, in corsivo bianco. Cornice scura traslucida
  * con bordo verde-oliva chiaro e linguetta sul lato superiore sinistro.
+ *
+ * Sempre visibile: senza brano è un semplice rettangolo grigio traslucido arrotondato, senza
+ * bordo né testo (come nel gioco), così le zone di tocco restano usabili per riprendere.
  *
  * Tre zone di tocco invisibili, in terzi orizzontali del riquadro: sinistra brano precedente,
  * centro play/pausa, destra brano successivo (vedi [onZoneTapped]).
@@ -43,6 +48,7 @@ class HudNowPlayingView @JvmOverloads constructor(
     private var album = ""
 
     private val framePath = Path()
+    private val emptyRect = android.graphics.RectF()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
         color = BOX_FILL
@@ -109,10 +115,17 @@ class HudNowPlayingView @JvmOverloads constructor(
         framePath.lineTo(left, top + corner)
         framePath.quadTo(left, top, left + corner, top)
         framePath.close()
+        emptyRect.set(left, top, right, bottom)
     }
 
     override fun onDraw(canvas: Canvas) {
         val h = height.toFloat()
+        if (artist.isEmpty() && title.isEmpty() && album.isEmpty()) {
+            fill.color = EMPTY_FILL
+            canvas.drawRoundRect(emptyRect, h * 0.08f, h * 0.08f, fill)
+            fill.color = BOX_FILL
+            return
+        }
         canvas.drawPath(framePath, fill)
         stroke.color = BORDER_DARK
         stroke.strokeWidth = h * 0.035f

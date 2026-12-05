@@ -3,9 +3,11 @@ package com.patreek.drivedash.hud
 import android.content.Context
 import android.graphics.RectF
 import android.location.Location
+import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.widget.FrameLayout
+import com.mapbox.geojson.Point
 import com.mapbox.mapboxsdk.camera.CameraPosition
 import com.mapbox.mapboxsdk.camera.CameraUpdateFactory
 import com.mapbox.mapboxsdk.geometry.LatLng
@@ -13,6 +15,8 @@ import com.mapbox.mapboxsdk.maps.MapView
 import com.mapbox.mapboxsdk.maps.MapboxMap
 import com.mapbox.mapboxsdk.maps.MapboxMapOptions
 import com.mapbox.mapboxsdk.maps.Style
+import com.mapbox.mapboxsdk.style.expressions.Expression
+import com.mapbox.mapboxsdk.style.sources.VectorSource
 import com.patreek.drivedash.home.androidauto.map.MapTileCacheManager
 
 private const val STYLE_ASSET = "hud_minimap_style.json"
@@ -29,6 +33,9 @@ private const val STREET_PROBE_LAYER = "street-name-probe"
 private const val STREET_PROBE_HALF = 0.03f
 // Letture consecutive uguali prima di considerare la via "cambiata": evita sfarfallii agli incroci.
 private const val STREET_CONFIRMATIONS = 2
+// Sorgente vettoriale dello stile e intervallo di rilettura dei punti di interesse dalle tile.
+private const val TILE_SOURCE = "openmaptiles"
+private const val POI_REFRESH_MS = 3000L
 
 /**
  * Minimappa circolare dell'HUD: MapLibre con stile neon dedicato (assets/hud_minimap_style.json,
@@ -53,6 +60,9 @@ class HudMinimapView @JvmOverloads constructor(
     private var candidateStreet: String? = null
     private var candidateCount = 0
     private var currentStreet: String? = null
+
+    private var pois: List<HudPoi.Poi> = emptyList()
+    private var poiRefreshedAt = 0L
 
     /** Ultima via riconosciuta sotto l'auto, null se non ancora letta. */
     val street: String? get() = currentStreet
@@ -131,9 +141,10 @@ class HudMinimapView @JvmOverloads constructor(
         if (location.hasBearing() && speedKmh >= HEADING_MIN_SPEED_KMH) {
             bearing = location.bearing.toDouble()
         }
+        val zoom = HudMath.zoomForSpeed(speedKmh)
         val camera = CameraPosition.Builder()
             .target(LatLng(location.latitude, location.longitude))
-            .zoom(HudMath.zoomForSpeed(speedKmh))
+            .zoom(zoom)
             .bearing(bearing)
             .tilt(0.0)
             .build()
@@ -153,6 +164,35 @@ class HudMinimapView @JvmOverloads constructor(
             loadedMap.easeCamera(update, CAMERA_EASE_MS, false)
         }
         detectStreet(loadedMap)
+        updateEdgeDots(loadedMap, location, zoom)
+    }
+
+    /**
+     * Punti di interesse vicini ma fuori dal cerchio: letti dalle tile già caricate (non solo
+     * dalla parte visibile: una tile z14 copre oltre un chilometro), poi agganciati all'anello.
+     */
+    private fun updateEdgeDots(loadedMap: MapboxMap, location: Location, zoom: Double) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - poiRefreshedAt >= POI_REFRESH_MS) {
+            poiRefreshedAt = now
+            pois = runCatching { readPois(loadedMap) }.getOrDefault(pois)
+        }
+        val visibleRadiusM = HudPoi.metersPerPixel(location.latitude, zoom, resources.displayMetrics.density) *
+            frame.innerRadiusPx
+        frame.edgeDots = HudPoi.edgeDots(pois, location.latitude, location.longitude, bearing, visibleRadiusM)
+    }
+
+    private fun readPois(loadedMap: MapboxMap): List<HudPoi.Poi> {
+        val source = loadedMap.style?.getSourceAs<VectorSource>(TILE_SOURCE) ?: return emptyList()
+        return source.querySourceFeatures(arrayOf("poi"), Expression.has("class"))
+            .mapNotNull { feature ->
+                val poiClass = feature.getStringProperty("class") ?: return@mapNotNull null
+                if (poiClass !in HudPoi.CLASSES) return@mapNotNull null
+                val point = feature.geometry() as? Point ?: return@mapNotNull null
+                HudPoi.Poi(point.latitude(), point.longitude(), HudPoi.colorFor(poiClass))
+            }
+            // Lo stesso punto può arrivare da più tile adiacenti (bordo tile).
+            .distinctBy { Triple((it.latitude * 1e5).toLong(), (it.longitude * 1e5).toLong(), it.color) }
     }
 
     private fun detectStreet(loadedMap: MapboxMap) {

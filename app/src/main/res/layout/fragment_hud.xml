@@ -10,14 +10,14 @@
     android:layout_height="match_parent"
     android:background="#000000">
 
-    <!-- In alto a sinistra: riquadro brano in riproduzione (visibile solo durante il play). -->
+    <!-- In alto a sinistra: riquadro brano, sempre visibile come nel gioco (vuoto e grigio
+         quando non c'è un brano), con zone di tocco precedente / play-pausa / successivo. -->
     <com.patreek.drivedash.hud.HudNowPlayingView
         android:id="@+id/nowPlaying"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginStart="12dp"
         android:layout_marginTop="10dp"
-        android:visibility="gone"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintWidth_percent="0.42"
@@ -58,8 +58,8 @@
         app:layout_constraintEnd_toEndOf="@id/streetName"
         app:layout_constraintStart_toStartOf="@id/streetName"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintWidth_percent="0.2"
-        app:layout_constraintHeight_percent="0.2" />
+        app:layout_constraintWidth_percent="0.26"
+        app:layout_constraintHeight_percent="0.26" />
 
     <com.patreek.drivedash.hud.HudStreetNameView
         android:id="@+id/streetName"
