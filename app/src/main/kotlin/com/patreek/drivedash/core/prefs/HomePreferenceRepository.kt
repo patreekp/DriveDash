@@ -20,8 +20,16 @@ class HomePreferenceRepository(context: Context) {
         prefs.edit().putString(KEY_ACTIVE_HOME, style.storageKey).apply()
     }
 
+    fun getStartPage(): StartPage =
+        StartPage.fromStorageKey(prefs.getString(KEY_START_PAGE, StartPage.HOME.storageKey))
+
+    fun setStartPage(page: StartPage) {
+        prefs.edit().putString(KEY_START_PAGE, page.storageKey).apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "launcher_prefs"
         private const val KEY_ACTIVE_HOME = "pref_active_home"
+        private const val KEY_START_PAGE = "pref_start_page"
     }
 }

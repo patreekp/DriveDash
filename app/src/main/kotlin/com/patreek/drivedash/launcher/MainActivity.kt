@@ -1,5 +1,6 @@
 package com.patreek.drivedash.launcher
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -9,6 +10,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.viewpager2.widget.ViewPager2
 import com.patreek.drivedash.core.di.ServiceLocator
 import com.patreek.drivedash.core.prefs.HomeStyle
+import com.patreek.drivedash.core.prefs.StartPage
 import com.patreek.drivedash.core.theme.AutoThemeResolver
 import com.patreek.drivedash.core.util.applyOrientationPreference
 import com.patreek.drivedash.databinding.ActivityMainBinding
@@ -35,9 +37,18 @@ class MainActivity : AppCompatActivity() {
         activeHome = ServiceLocator.homePreferenceRepository.getActiveHome()
         activeResolvedNightMode = currentResolvedNightMode()
 
+        // Il pill della dash OBD parte da "1 pagina home" finché CarPlayHomeFragment non
+        // pubblica il numero reale di pagine griglia (Android Auto resta sempre a 1).
+        PagerIndicatorState.setHomePageCount(1)
+
         binding.pager.offscreenPageLimit = 1
         binding.pager.adapter = MainPagerAdapter(this, activeHome)
         binding.pager.orientation = ViewPager2.ORIENTATION_HORIZONTAL
+        // Solo al primo avvio: dopo un recreate() (cambio tema/home) ViewPager2 ripristina da
+        // sé la pagina su cui si trovava l'utente, non va riportato alla pagina di avvio.
+        if (savedInstanceState == null) {
+            binding.pager.setCurrentItem(startPageIndex(), false)
+        }
 
         // Solo per ThemeMode.AUTO_SUN: il tema "giusto" può cambiare col passare del tempo
         // (es. durante un viaggio lungo che attraversa il tramonto) senza che l'utente tocchi
@@ -52,6 +63,21 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+
+    // singleTask + categoria HOME: il tasto Home a launcher già aperto arriva qui, non in
+    // onCreate — come i launcher di sistema, riporta alla pagina di avvio scelta.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
+            binding.pager.setCurrentItem(startPageIndex(), true)
+        }
+    }
+
+    private fun startPageIndex(): Int =
+        when (ServiceLocator.homePreferenceRepository.getStartPage()) {
+            StartPage.HOME -> PAGE_HOME
+            StartPage.DASH -> PAGE_OBD
+        }
 
     override fun onResume() {
         super.onResume()

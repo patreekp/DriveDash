@@ -14,12 +14,12 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import android.view.ViewGroup.LayoutParams
-import android.widget.ImageView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.viewpager2.widget.ViewPager2
 import com.patreek.drivedash.R
 import com.patreek.drivedash.core.di.ServiceLocator
+import com.patreek.drivedash.core.ui.renderPageDots
+import com.patreek.drivedash.core.ui.selectPageDot
 import com.patreek.drivedash.core.util.SystemClockFormatter
 import com.patreek.drivedash.core.util.resolveThemeColor
 import com.patreek.drivedash.core.util.toLaunchIntent
@@ -32,6 +32,7 @@ import com.patreek.drivedash.home.carplay.edit.IconImportHelper
 import com.patreek.drivedash.home.carplay.iconpack.IconPackPickerActivity
 import com.patreek.drivedash.home.common.SidebarIconShape
 import com.patreek.drivedash.home.common.SidebarShortcutAdapter
+import com.patreek.drivedash.launcher.PagerIndicatorState
 import com.patreek.drivedash.settings.SettingsActivity
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
@@ -293,30 +294,17 @@ class CarPlayHomeFragment : Fragment() {
         binding.clockText.text = SystemClockFormatter.formatTime()
     }
 
-    /** Ricostruisce i puntini quando cambia il numero di pagine (raro: solo a config griglia cambiata). */
+    /** Ricostruisce i puntini quando cambia il numero di pagine (raro: solo a config griglia
+     * cambiata). Sempre un puntino in più in coda per la dash OBD (pagina successiva del pager
+     * esterno): anche con una sola pagina griglia il pill resta visibile e segnala che swipando
+     * si arriva alla dash — la dash mostra la stessa sequenza (vedi PagerIndicatorState). */
     private fun rebuildPageIndicator(pageCount: Int) {
-        val container = binding.pageIndicator
-        container.removeAllViews()
-        if (pageCount <= 1) return // una sola pagina: nessun indicatore necessario
-        val currentPage = binding.gridPager.currentItem
-        repeat(pageCount) { index ->
-            val dot = ImageView(requireContext()).apply {
-                layoutParams = android.view.ViewGroup.MarginLayoutParams(
-                    LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT
-                ).apply { setMargins(4, 0, 4, 0) }
-                setImageResource(if (index == currentPage) R.drawable.dot_selected else R.drawable.dot_unselected)
-            }
-            container.addView(dot)
-        }
+        PagerIndicatorState.setHomePageCount(pageCount)
+        binding.pageIndicator.renderPageDots(pageCount + 1, binding.gridPager.currentItem)
     }
 
     private fun updatePageIndicator(selectedPosition: Int) {
-        val container = binding.pageIndicator
-        for (i in 0 until container.childCount) {
-            (container.getChildAt(i) as? ImageView)?.setImageResource(
-                if (i == selectedPosition) R.drawable.dot_selected else R.drawable.dot_unselected
-            )
-        }
+        binding.pageIndicator.selectPageDot(selectedPosition)
     }
 
     override fun onStart() {

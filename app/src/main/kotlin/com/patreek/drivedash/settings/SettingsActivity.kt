@@ -19,6 +19,7 @@ import com.patreek.drivedash.R
 import com.patreek.drivedash.core.di.ServiceLocator
 import com.patreek.drivedash.core.prefs.CarPlayIconSizePreferenceRepository
 import com.patreek.drivedash.core.prefs.HomeStyle
+import com.patreek.drivedash.core.prefs.StartPage
 import com.patreek.drivedash.core.theme.AutoThemeResolver
 import com.patreek.drivedash.core.theme.ThemeMode
 import com.patreek.drivedash.core.update.AppUpdater
@@ -94,6 +95,7 @@ class SettingsActivity : AppCompatActivity() {
         binding.backButton.setOnClickListener { finish() }
 
         setupHomeStyle()
+        setupStartPage()
         setupCarPlayIconSize()
         setupAutoIconTheme()
         setupTheme()
@@ -217,6 +219,19 @@ class SettingsActivity : AppCompatActivity() {
                 ServiceLocator.homePreferenceRepository.setActiveHome(style)
             }
             updateWallpaperCatalogButtonVisibility()
+        }
+    }
+
+    private fun setupStartPage() {
+        val current = ServiceLocator.homePreferenceRepository.getStartPage()
+        binding.startPageHome.isChecked = current == StartPage.HOME
+        binding.startPageDash.isChecked = current == StartPage.DASH
+
+        // Nessun recreate() necessario: la scelta vale dal prossimo avvio o tasto Home
+        // (vedi MainActivity.onNewIntent), non sposta la pagina su cui si trova l'utente ora.
+        binding.startPageGroup.setOnCheckedChangeListener { _, checkedId ->
+            val page = if (checkedId == binding.startPageDash.id) StartPage.DASH else StartPage.HOME
+            ServiceLocator.homePreferenceRepository.setStartPage(page)
         }
     }
 

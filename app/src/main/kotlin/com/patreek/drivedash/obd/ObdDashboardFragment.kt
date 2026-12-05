@@ -20,12 +20,15 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.patreek.drivedash.R
 import com.patreek.drivedash.core.di.ServiceLocator
 import com.patreek.drivedash.core.ui.PercentPositionLayout
+import com.patreek.drivedash.core.ui.renderPageDots
 import com.patreek.drivedash.core.util.SystemClockFormatter
 import com.patreek.drivedash.databinding.FragmentObdDashboardBinding
+import com.patreek.drivedash.launcher.PagerIndicatorState
 import com.patreek.drivedash.obd.bluetooth.ConnectionState
 import com.patreek.drivedash.obd.bluetooth.ElmProtocolInitializer
 import com.patreek.drivedash.obd.bluetooth.ObdDevicePreference
 import com.patreek.drivedash.obd.dtc.DtcFragment
+import com.patreek.drivedash.obd.layout.FieldRect
 import com.patreek.drivedash.obd.layout.ObdDashboardLayoutConfig
 import com.patreek.drivedash.obd.polling.ObdValue
 import kotlinx.coroutines.delay
@@ -43,10 +46,37 @@ private const val FIELD_TEXT_MAX_SP = 32
 
 // Override per campo: boxFuelRail ha un box piccolo ma valori a volte lunghi (es. "350.5"),
 // quindi col tetto generale di 32sp risultava visivamente più grande degli altri campi simili.
-// boxGear invece va MAGGIORATO rispetto agli altri: è il dato più importante della dash.
 private val FIELD_TEXT_MAX_SP_OVERRIDES = mapOf(
-    "boxFuelRail" to 20,
-    "boxGear" to 44
+    "boxFuelRail" to 20
+)
+
+// Campi "in evidenza", senza tetto in sp: dimensionati in px sull'altezza reale del box marcia
+// (vedi applyEmphasisTextCaps). La marcia può riempire tutto il suo box (l'autosize la tiene
+// comunque dentro); velocità e orario arrivano al massimo a questa frazione dell'altezza del
+// box marcia, così la marcia resta sempre il testo più grande della dash — un solo carattere
+// alto quasi quanto il box (~85% con l'interlinea del font) contro il 70% degli altri.
+private const val GEAR_FIELD_ID = "boxGear"
+private val EMPHASIS_FIELD_IDS = setOf("boxSpeed", "boxTime")
+private const val EMPHASIS_MAX_RATIO_OF_GEAR_BOX = 0.70f
+
+/**
+ * Quale valore (id in PidRegistry) mostra ciascun riquadro. Mappa dati e non codice apposta:
+ * è esattamente ciò che il futuro editor in-app renderà configurabile (stessi riquadri fissi,
+ * cambia solo il valore mostrato e la label). Data/ora non sono PID: gestite da tickDateTime.
+ */
+private val DEFAULT_FIELD_BINDINGS = mapOf(
+    "boxFuelRail" to "fuel_rail_pressure",
+    "boxIntake" to "intake_pressure",
+    "boxGear" to "gear",
+    "boxLoad" to "engine_load",
+    "boxMaf" to "maf_rate",
+    "boxSpeed" to "vehicle_speed",
+    "boxRpm" to "engine_rpm",
+    "boxTAmbient" to "ambient_air_temp",
+    "boxTOil" to "oil_temp",
+    "boxTWater" to "coolant_temp",
+    "boxFuelPr" to "fuel_pressure",
+    "boxFuelLevel" to "fuel_level"
 )
 
 /**
@@ -67,6 +97,7 @@ class ObdDashboardFragment : Fragment() {
     private var _binding: FragmentObdDashboardBinding? = null
     private val binding get() = _binding!!
     private val fieldViews = mutableMapOf<String, TextView>()
+    private var fieldRects: Map<String, FieldRect> = emptyMap()
     private var background: ImageView? = null
 
     /** Anteprima temporanea (tap sulla dash): non persistita, non tocca il tema dell'app. */
@@ -97,12 +128,22 @@ class ObdDashboardFragment : Fragment() {
             previewFlipped = !previewFlipped
             applyTheme()
         }
+        // I tetti dei campi in evidenza dipendono dall'altezza reale del canvas: ricalcolati
+        // solo quando cambia (primo layout, rotazione), in post perché cambiare la config
+        // autosize durante un passaggio di layout ne richiede un altro.
+        binding.dashCanvas.addOnLayoutChangeListener { v, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            val height = bottom - top
+            if (height > 0 && height != oldBottom - oldTop) {
+                v.post { applyEmphasisTextCaps(height) }
+            }
+        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { observeConnectionState() }
                 launch { observeSnapshot() }
                 launch { tickDateTime() }
+                launch { observeHomePageCount() }
             }
         }
     }
@@ -112,6 +153,7 @@ class ObdDashboardFragment : Fragment() {
      * (immagine/colori) è applicato subito dopo da [applyTheme]. */
     private fun buildDashboard() {
         val config = ObdDashboardLayoutConfig.load(requireContext())
+        fieldRects = config.fields
         val dashCanvas = binding.dashCanvas
 
         (dashCanvas.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
@@ -144,6 +186,30 @@ class ObdDashboardFragment : Fragment() {
         clearFieldsToUnavailable()
 
         applyTheme()
+    }
+
+    private fun applyEmphasisTextCaps(canvasHeightPx: Int) {
+        val gearRect = fieldRects[GEAR_FIELD_ID] ?: return
+        val gearBoxPx = (gearRect.h / 100f * canvasHeightPx).toInt()
+        val minPx = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_SP, FIELD_TEXT_MIN_SP.toFloat(), resources.displayMetrics
+        ).toInt()
+        fun setCap(id: String, maxPx: Int) {
+            val view = fieldViews[id] ?: return
+            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                view, minPx, maxPx.coerceAtLeast(minPx + 1), 1, TypedValue.COMPLEX_UNIT_PX
+            )
+        }
+        setCap(GEAR_FIELD_ID, gearBoxPx)
+        val emphasisMaxPx = (gearBoxPx * EMPHASIS_MAX_RATIO_OF_GEAR_BOX).toInt()
+        EMPHASIS_FIELD_IDS.forEach { setCap(it, emphasisMaxPx) }
+    }
+
+    /** Pill a puntini: pagine della home + questa dash (sempre l'ultima, selezionata). */
+    private suspend fun observeHomePageCount() {
+        PagerIndicatorState.homePageCount.collect { homePages ->
+            binding.pageIndicator.renderPageDots(homePages + 1, selected = homePages)
+        }
     }
 
     /** Applica sfondo, colore testo e fill del letterbox per [effectiveIsDark] — richiamata
@@ -221,18 +287,7 @@ class ObdDashboardFragment : Fragment() {
 
     private suspend fun observeSnapshot() {
         ServiceLocator.obdPollingManager.snapshot.collect { snapshot ->
-            bindField("boxFuelRail", snapshot["fuel_rail_pressure"])
-            bindField("boxIntake", snapshot["intake_pressure"])
-            bindField("boxGear", snapshot["gear"])
-            bindField("boxLoad", snapshot["engine_load"])
-            bindField("boxMaf", snapshot["maf_rate"])
-            bindField("boxSpeed", snapshot["vehicle_speed"])
-            bindField("boxRpm", snapshot["engine_rpm"])
-            bindField("boxTAmbient", snapshot["ambient_air_temp"])
-            bindField("boxTOil", snapshot["oil_temp"])
-            bindField("boxTWater", snapshot["coolant_temp"])
-            bindField("boxFuelPr", snapshot["fuel_pressure"])
-            bindField("boxFuelLevel", snapshot["fuel_level"])
+            DEFAULT_FIELD_BINDINGS.forEach { (fieldId, pidId) -> bindField(fieldId, snapshot[pidId]) }
         }
     }
 
