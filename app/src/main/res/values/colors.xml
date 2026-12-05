@@ -39,4 +39,7 @@
          dall'utente, non dal tema dell'app — vedi WallpaperLuminance/CarPlayHomeFragment. -->
     <color name="carplayLabelOnDarkWallpaper">#FFFFFF</color>
     <color name="carplayLabelOnLightWallpaper">#1A1A1A</color>
+    <!-- Banner di avviso della dash OBD (stile DDU da gara): fondo scarlatto, bordo e testo bianchi. -->
+    <color name="obdAlertBackground">#FF2400</color>
+    <color name="obdAlertForeground">#FFFFFF</color>
 </resources>

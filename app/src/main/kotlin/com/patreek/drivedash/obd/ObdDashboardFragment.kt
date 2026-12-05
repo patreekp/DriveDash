@@ -2,6 +2,8 @@ package com.patreek.drivedash.obd
 
 import android.content.res.Configuration
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.widget.LinearLayout
 import android.os.Bundle
 import android.util.Log
 import android.util.TypedValue
@@ -28,6 +30,7 @@ import com.patreek.drivedash.launcher.PagerIndicatorState
 import com.patreek.drivedash.obd.bluetooth.ConnectionState
 import com.patreek.drivedash.obd.bluetooth.ElmProtocolInitializer
 import com.patreek.drivedash.obd.bluetooth.ObdDevicePreference
+import com.patreek.drivedash.obd.alert.PreheatAlertMonitor
 import com.patreek.drivedash.obd.dtc.DtcFragment
 import com.patreek.drivedash.obd.layout.FieldRect
 import com.patreek.drivedash.obd.layout.ObdDashboardLayoutConfig
@@ -43,6 +46,13 @@ private const val TAG = "ObdDashboard"
 private const val DATE_TIME_TICK_MS = 30_000L
 private const val RECONNECT_INITIAL_DELAY_MS = 3_000L
 private const val RECONNECT_MAX_DELAY_MS = 30_000L
+
+// Banner avviso: occupa la riga data/ora, dal bordo sinistro di boxDate al destro di boxTime.
+private const val ALERT_LEFT_FIELD_ID = "boxDate"
+private const val ALERT_RIGHT_FIELD_ID = "boxTime"
+private const val ALERT_STROKE_DP = 3f
+private const val ALERT_TITLE_MAX_SP = 44
+private const val ALERT_SUBTITLE_MAX_SP = 22
 
 // Tetto massimo dell'autosize: senza questo, il default (fino a ~112sp) riempie quasi
 // sempre il riquadro al massimo consentito, risultando enorme sugli schermi ad alta
@@ -111,6 +121,8 @@ class ObdDashboardFragment : Fragment() {
     private var background: ImageView? = null
 
     private var reconnectJob: Job? = null
+    private val preheatAlert = PreheatAlertMonitor()
+    private var alertBanner: View? = null
 
     /** Anteprima temporanea (tap sulla dash): non persistita, non tocca il tema dell'app. */
     private var previewFlipped = false
@@ -191,6 +203,8 @@ class ObdDashboardFragment : Fragment() {
             fieldViews[id] = textView
         }
 
+        alertBanner = buildAlertBanner(dashCanvas, config.fields)
+
         // Stato iniziale "nessun dato" per ogni campo (tranne data/ora, impostate subito da
         // tickDateTime): senza questo, finché non arriva il primo snapshot i campi restavano
         // vuoti invece di mostrare il placeholder — specialmente evidente in modalità reale se
@@ -198,6 +212,70 @@ class ObdDashboardFragment : Fragment() {
         clearFieldsToUnavailable()
 
         applyTheme()
+    }
+
+    /** Banner rettangolare stile DDU da gara, nascosto finché [PreheatAlertMonitor] non lo
+     * richiede. Aggiunto DOPO i campi: disegnato sopra data/ora che copre. Il tap ne prende
+     * visione (consuma il click: non attiva l'anteprima tema del canvas sottostante). */
+    private fun buildAlertBanner(
+        dashCanvas: PercentPositionLayout,
+        fields: Map<String, FieldRect>
+    ): View? {
+        val left = fields[ALERT_LEFT_FIELD_ID] ?: return null
+        val right = fields[ALERT_RIGHT_FIELD_ID] ?: return null
+        val context = requireContext()
+        val foreground = ContextCompat.getColor(context, R.color.obdAlertForeground)
+        val strokePx = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP, ALERT_STROKE_DP, resources.displayMetrics
+        ).toInt()
+        val condensedBold = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+
+        fun line(textRes: Int, maxSp: Int, weight: Float) = TextView(context).apply {
+            text = getString(textRes)
+            setTextColor(foreground)
+            typeface = condensedBold
+            gravity = Gravity.CENTER
+            maxLines = 1
+            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                this, FIELD_TEXT_MIN_SP, maxSp, 1, TypedValue.COMPLEX_UNIT_SP
+            )
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, weight)
+        }
+
+        val banner = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(strokePx * 3, strokePx * 2, strokePx * 3, strokePx * 2)
+            background = GradientDrawable().apply {
+                setColor(ContextCompat.getColor(context, R.color.obdAlertBackground))
+                setStroke(strokePx, foreground)
+            }
+            addView(line(R.string.obd_alert_preheat_title, ALERT_TITLE_MAX_SP, 0.62f))
+            addView(line(R.string.obd_alert_preheat_subtitle, ALERT_SUBTITLE_MAX_SP, 0.38f))
+            visibility = View.GONE
+            isClickable = true
+            setOnClickListener {
+                preheatAlert.acknowledge()
+                visibility = View.GONE
+            }
+        }
+        dashCanvas.addPercentChild(
+            banner,
+            xPct = left.x,
+            yPct = left.y,
+            wPct = right.x + right.w - left.x,
+            hPct = left.h
+        )
+        return banner
+    }
+
+    private fun updateAlertBanner(snapshot: Map<String, ObdValue>) {
+        fun numeric(id: String) = (snapshot[id] as? ObdValue.Numeric)?.value
+        val visible = preheatAlert.update(
+            coolantTempC = numeric(DEFAULT_FIELD_BINDINGS.getValue("boxTWater")),
+            rpm = numeric(DEFAULT_FIELD_BINDINGS.getValue("boxRpm")),
+            speedKmh = numeric(DEFAULT_FIELD_BINDINGS.getValue("boxSpeed"))
+        )
+        alertBanner?.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     private fun applyEmphasisTextCaps(canvasHeightPx: Int) {
@@ -326,6 +404,8 @@ class ObdDashboardFragment : Fragment() {
             // velocità/giri motore.
             if (state !is ConnectionState.Connected) {
                 clearFieldsToUnavailable()
+                preheatAlert.reset()
+                alertBanner?.visibility = View.GONE
             }
         }
     }
@@ -340,6 +420,7 @@ class ObdDashboardFragment : Fragment() {
     private suspend fun observeSnapshot() {
         ServiceLocator.obdPollingManager.snapshot.collect { snapshot ->
             DEFAULT_FIELD_BINDINGS.forEach { (fieldId, pidId) -> bindField(fieldId, snapshot[pidId]) }
+            updateAlertBanner(snapshot)
         }
     }
 
@@ -363,6 +444,7 @@ class ObdDashboardFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         fieldViews.clear()
+        alertBanner = null
         _binding = null
     }
 }

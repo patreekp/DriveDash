@@ -47,6 +47,9 @@
     <string name="obd_error">Errore di connessione</string>
     <string name="obd_mock">Dati simulati</string>
     <string name="obd_value_unavailable">--</string>
+    <!-- In inglese come le label disegnate nello sfondo della dash (stile DDU da gara). -->
+    <string name="obd_alert_preheat_title">LOW WATER TEMP</string>
+    <string name="obd_alert_preheat_subtitle">PREHEAT CYCLE ACTIVE</string>
     <string name="obd_action_dtc">Status:</string>
     <string name="obd_action_reset_dtc">Azzera codici</string>
     <string name="obd_confirm_reset_dtc">Azzerare tutti i codici diagnostici memorizzati?</string>
