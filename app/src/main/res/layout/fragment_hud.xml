@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#05070D">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="36dp">
+
+        <!-- Sinistra: minimappa circolare (quadrata per costruzione, centrata nella cella). -->
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1">
+
+            <com.patreek.drivedash.hud.HudMinimapView
+                android:id="@+id/minimap"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_gravity="center" />
+
+            <!-- Attribuzione richiesta dalla licenza ODbL dei dati OpenStreetMap. -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|start"
+                android:text="@string/hud_map_attribution"
+                android:textColor="#55617A"
+                android:textSize="9sp" />
+
+        </FrameLayout>
+
+        <!-- Destra: contagiri + velocità + marcia + barra boost. -->
+        <com.patreek.drivedash.hud.HudGaugeView
+            android:id="@+id/gauge"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1" />
+
+    </LinearLayout>
+
+    <!-- Stesso pill a puntini di home e dash: pagine home + dash + HUD (ultimo, selezionato). -->
+    <LinearLayout
+        android:id="@+id/pageIndicator"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="10dp"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:background="@drawable/bg_chrome_pill"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="6dp" />
+
+</FrameLayout>

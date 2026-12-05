@@ -1,0 +1,140 @@
+package com.patreek.drivedash.hud
+
+import android.content.Context
+import android.location.Location
+import android.util.AttributeSet
+import android.view.MotionEvent
+import android.widget.FrameLayout
+import com.mapbox.mapboxsdk.camera.CameraPosition
+import com.mapbox.mapboxsdk.camera.CameraUpdateFactory
+import com.mapbox.mapboxsdk.geometry.LatLng
+import com.mapbox.mapboxsdk.maps.MapView
+import com.mapbox.mapboxsdk.maps.MapboxMap
+import com.mapbox.mapboxsdk.maps.MapboxMapOptions
+import com.mapbox.mapboxsdk.maps.Style
+import com.patreek.drivedash.home.androidauto.map.MapTileCacheManager
+
+private const val STYLE_ASSET = "hud_minimap_style.json"
+// La GPU Mali-450 del head unit regge a fatica 60 fps di mappa vettoriale: 30 bastano per
+// una minimappa e lasciano margine al resto (dash, contagiri animato).
+private const val MAX_FPS = 30
+// Durata dell'animazione tra due fix GPS (~1 Hz): movimento continuo invece che a scatti.
+private const val CAMERA_EASE_MS = 1000
+// Sotto questa velocità il bearing GPS è rumore (da fermi gira a caso): si tiene l'ultimo.
+private const val HEADING_MIN_SPEED_KMH = 5f
+
+/**
+ * Minimappa circolare dell'HUD: MapLibre con stile neon dedicato (assets/hud_minimap_style.json,
+ * stesse tile vettoriali OpenFreeMap della home → condivide la cache offline), heading-up,
+ * zoom in funzione della velocità, cornice [HudMinimapFrameView] sopra.
+ *
+ * La MapView viene creata in [start] e distrutta in [stop] (chiamati da HudFragment in
+ * onResume/onPause, cioè solo mentre la pagina HUD è quella visibile): sul head unit restano
+ * ~30 MB di RAM libera, una seconda mappa tenuta viva in background non è sostenibile.
+ */
+class HudMinimapView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null
+) : FrameLayout(context, attrs) {
+
+    private val frame = HudMinimapFrameView(context)
+    private var mapView: MapView? = null
+    private var map: MapboxMap? = null
+    private var styleLoaded = false
+    private var lastCamera: CameraPosition? = null
+    private var bearing = 0.0
+
+    init {
+        setBackgroundColor(HudPalette.BACKGROUND)
+        addView(frame, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    }
+
+    /** Sempre quadrata: lato = il minore tra larghezza e altezza disponibili. */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val size = minOf(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
+        val exact = MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY)
+        super.onMeasure(exact, exact)
+    }
+
+    // Nessun gesto sulla minimappa: i tocchi non arrivano mai alla MapView, così lo swipe
+    // orizzontale tra le pagine del pager funziona anche partendo da sopra la mappa.
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = true
+
+    override fun onTouchEvent(event: MotionEvent): Boolean = false
+
+    fun start() {
+        if (mapView != null) return
+        MapTileCacheManager(context).ensureConfigured()
+        val options = MapboxMapOptions.createFromAttributes(context)
+            .logoEnabled(false)
+            .attributionEnabled(false)
+            .compassEnabled(false)
+        val view = MapView(context, options)
+        addView(view, 0, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        view.onCreate(null)
+        view.onStart()
+        view.onResume()
+        view.setMaximumFps(MAX_FPS)
+        view.getMapAsync { loadedMap ->
+            if (mapView !== view) return@getMapAsync // fermata prima che fosse pronta
+            map = loadedMap
+            loadedMap.uiSettings.setAllGesturesEnabled(false)
+            loadedMap.setStyle(Style.Builder().fromJson(readStyle())) {
+                if (mapView !== view) return@setStyle
+                styleLoaded = true
+                lastCamera?.let { loadedMap.moveCamera(CameraUpdateFactory.newCameraPosition(it)) }
+            }
+        }
+        mapView = view
+    }
+
+    fun stop() {
+        val view = mapView ?: return
+        mapView = null
+        map = null
+        styleLoaded = false
+        view.onPause()
+        view.onStop()
+        view.onDestroy()
+        removeView(view)
+    }
+
+    fun onLowMemory() {
+        mapView?.onLowMemory()
+    }
+
+    fun showNoFix() {
+        frame.hasFix = false
+    }
+
+    fun updatePosition(location: Location) {
+        val speedKmh = if (location.hasSpeed()) location.speed * 3.6f else 0f
+        if (location.hasBearing() && speedKmh >= HEADING_MIN_SPEED_KMH) {
+            bearing = location.bearing.toDouble()
+        }
+        val camera = CameraPosition.Builder()
+            .target(LatLng(location.latitude, location.longitude))
+            .zoom(HudMath.zoomForSpeed(speedKmh))
+            .bearing(bearing)
+            .tilt(0.0)
+            .build()
+        val firstFix = lastCamera == null
+        lastCamera = camera
+        frame.bearing = bearing.toFloat()
+        frame.hasFix = true
+
+        val loadedMap = map ?: return
+        if (!styleLoaded) return
+        val update = CameraUpdateFactory.newCameraPosition(camera)
+        if (firstFix) {
+            loadedMap.moveCamera(update)
+        } else {
+            // Interpolazione lineare: a velocità costante l'auto scorre senza accelerazioni
+            // fittizie a ogni fix (l'easing di default rallenta a inizio/fine di ogni tratto).
+            loadedMap.easeCamera(update, CAMERA_EASE_MS, false)
+        }
+    }
+
+    private fun readStyle(): String =
+        context.assets.open(STYLE_ASSET).bufferedReader().use { it.readText() }
+}

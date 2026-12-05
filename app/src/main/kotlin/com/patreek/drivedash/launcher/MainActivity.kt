@@ -77,6 +77,7 @@ class MainActivity : AppCompatActivity() {
         when (ServiceLocator.homePreferenceRepository.getStartPage()) {
             StartPage.HOME -> PAGE_HOME
             StartPage.DASH -> PAGE_OBD
+            StartPage.HUD -> PAGE_HUD
         }
 
     override fun onResume() {

@@ -295,10 +295,12 @@ class ObdDashboardFragment : Fragment() {
         EMPHASIS_FIELD_IDS.forEach { setCap(it, emphasisMaxPx) }
     }
 
-    /** Pill a puntini: pagine della home + questa dash (sempre l'ultima, selezionata). */
+    /** Pill a puntini: pagine della home + dash (selezionata) + HUD. */
     private suspend fun observeHomePageCount() {
         PagerIndicatorState.homePageCount.collect { homePages ->
-            binding.pageIndicator.renderPageDots(homePages + 1, selected = homePages)
+            binding.pageIndicator.renderPageDots(
+                homePages + PagerIndicatorState.PAGES_AFTER_HOME, selected = homePages
+            )
         }
     }
 

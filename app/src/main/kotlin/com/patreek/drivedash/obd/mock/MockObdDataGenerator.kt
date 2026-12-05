@@ -5,6 +5,8 @@ import com.patreek.drivedash.obd.polling.ObdValue
 import kotlin.math.min
 import kotlin.random.Random
 
+private const val BAROMETRIC_KPA = 101f
+
 private enum class DrivingPhase { IDLE, ACCELERATING, CRUISING, DECELERATING }
 
 /**
@@ -31,7 +33,9 @@ class MockObdDataGenerator {
         updateTemperatures()
         updateFuel()
 
-        val intakePressure = 28f + (engineLoad / 100f) * 65f + jitter(3f)
+        // Turbodiesel: ~pressione atmosferica al minimo, fino a ~1.3 bar di boost a pieno carico
+        // (assoluta ~230 kPa) — così la barra boost dell'HUD si muove anche in modalità mock.
+        val intakePressure = BAROMETRIC_KPA + (engineLoad / 100f) * 130f + jitter(3f)
         val mafRate = (rpm / 60f) * (engineLoad / 100f) * 1.1f + jitter(0.5f)
         val fuelRailPressure = 15500f + jitter(400f)
         val fuelPressure = 310f + jitter(15f)
@@ -40,7 +44,8 @@ class MockObdDataGenerator {
             "vehicle_speed" to ObdValue.Numeric(speedKmh),
             "engine_rpm" to ObdValue.Numeric(rpm),
             "engine_load" to ObdValue.Numeric(engineLoad.coerceIn(0f, 100f)),
-            "intake_pressure" to ObdValue.Numeric(intakePressure.coerceIn(20f, 105f)),
+            "intake_pressure" to ObdValue.Numeric(intakePressure.coerceIn(90f, 235f)),
+            "barometric_pressure" to ObdValue.Numeric(BAROMETRIC_KPA),
             "maf_rate" to ObdValue.Numeric(mafRate.coerceIn(1f, 200f)),
             "fuel_rail_pressure" to ObdValue.Numeric(fuelRailPressure.coerceAtLeast(0f)),
             "fuel_pressure" to ObdValue.Numeric(fuelPressure.coerceAtLeast(0f)),

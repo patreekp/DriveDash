@@ -295,12 +295,14 @@ class CarPlayHomeFragment : Fragment() {
     }
 
     /** Ricostruisce i puntini quando cambia il numero di pagine (raro: solo a config griglia
-     * cambiata). Sempre un puntino in più in coda per la dash OBD (pagina successiva del pager
+     * cambiata). Sempre i puntini in coda per dash OBD e HUD (pagine successive del pager
      * esterno): anche con una sola pagina griglia il pill resta visibile e segnala che swipando
-     * si arriva alla dash — la dash mostra la stessa sequenza (vedi PagerIndicatorState). */
+     * si cambia schermata — dash e HUD mostrano la stessa sequenza (vedi PagerIndicatorState). */
     private fun rebuildPageIndicator(pageCount: Int) {
         PagerIndicatorState.setHomePageCount(pageCount)
-        binding.pageIndicator.renderPageDots(pageCount + 1, binding.gridPager.currentItem)
+        binding.pageIndicator.renderPageDots(
+            pageCount + PagerIndicatorState.PAGES_AFTER_HOME, binding.gridPager.currentItem
+        )
     }
 
     private fun updatePageIndicator(selectedPosition: Int) {

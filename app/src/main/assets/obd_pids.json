@@ -24,6 +24,18 @@
     "category": "engine"
   },
   {
+    "id": "barometric_pressure",
+    "name": "Barometric pressure",
+    "mode": "01",
+    "pidHex": "33",
+    "responseByteCount": 1,
+    "formula": { "type": "linear", "bytes": 1, "scale": 1, "offset": 0 },
+    "unit": "kPa",
+    "min": 0,
+    "max": 255,
+    "category": "engine"
+  },
+  {
     "id": "engine_load",
     "name": "Engine load",
     "mode": "01",

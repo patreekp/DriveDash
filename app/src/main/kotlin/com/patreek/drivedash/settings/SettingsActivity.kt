@@ -226,11 +226,16 @@ class SettingsActivity : AppCompatActivity() {
         val current = ServiceLocator.homePreferenceRepository.getStartPage()
         binding.startPageHome.isChecked = current == StartPage.HOME
         binding.startPageDash.isChecked = current == StartPage.DASH
+        binding.startPageHud.isChecked = current == StartPage.HUD
 
         // Nessun recreate() necessario: la scelta vale dal prossimo avvio o tasto Home
         // (vedi MainActivity.onNewIntent), non sposta la pagina su cui si trova l'utente ora.
         binding.startPageGroup.setOnCheckedChangeListener { _, checkedId ->
-            val page = if (checkedId == binding.startPageDash.id) StartPage.DASH else StartPage.HOME
+            val page = when (checkedId) {
+                binding.startPageDash.id -> StartPage.DASH
+                binding.startPageHud.id -> StartPage.HUD
+                else -> StartPage.HOME
+            }
             ServiceLocator.homePreferenceRepository.setStartPage(page)
         }
     }
