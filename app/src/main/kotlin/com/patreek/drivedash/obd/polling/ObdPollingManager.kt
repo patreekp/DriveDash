@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineExceptionHandler
+import android.util.Log
 
 private const val MOCK_TICK_INTERVAL_MS = 400L
 
@@ -51,7 +53,13 @@ class ObdPollingManager(
 
     fun start(scope: CoroutineScope, useMock: Boolean) {
         if (pollingJob?.isActive == true) return
-        pollingJob = scope.launch(Dispatchers.Default) {
+        // Un errore imprevisto nel polling ferma solo il polling, mai il processo (DriveDash è
+        // il launcher: un crash fa comparire il selettore launcher di Android).
+        val handler = CoroutineExceptionHandler { _, error ->
+            Log.e("ObdPolling", "Polling OBD interrotto da un errore imprevisto", error)
+            bluetoothManager.markError(error.message ?: "Errore di lettura OBD")
+        }
+        pollingJob = scope.launch(Dispatchers.Default + handler) {
             if (useMock) runMockLoop() else runRealLoop()
         }
     }

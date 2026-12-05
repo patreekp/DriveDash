@@ -16,6 +16,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.lang.reflect.InvocationTargetException
 import java.util.UUID
 import java.util.concurrent.Executors
 
@@ -49,6 +50,12 @@ class ElmBluetoothManager(private val context: Context) {
                 _state.value = ConnectionState.Error("Bluetooth non disponibile")
                 return@withContext
             }
+            // All'accensione dell'auto il head unit avvia DriveDash (launcher) prima che il
+            // Bluetooth sia acceso: inutile tentare, ogni socket fallirebbe.
+            if (!adapter.isEnabled) {
+                _state.value = ConnectionState.Error("Bluetooth spento")
+                return@withContext
+            }
             val device: BluetoothDevice = adapter.getRemoteDevice(deviceAddress)
             val openedSocket = openSocketWithFallback(device)
             socket = openedSocket
@@ -59,6 +66,11 @@ class ElmBluetoothManager(private val context: Context) {
             _state.value = ConnectionState.Error(e.message ?: "Errore di connessione Bluetooth")
         } catch (e: SecurityException) {
             _state.value = ConnectionState.Error("Permesso Bluetooth negato")
+        } catch (e: Exception) {
+            // DriveDash è il launcher: un errore OBD non deve MAI far crashare il processo.
+            // Crash reale al boot (dic 2026): eccezione non prevista qui -> app chiusa ->
+            // Android mostrava il selettore "scegli launcher" a ogni accensione.
+            _state.value = ConnectionState.Error(e.message ?: "Errore di connessione Bluetooth")
         }
     }
 
@@ -75,15 +87,29 @@ class ElmBluetoothManager(private val context: Context) {
      * cloni ELM327 economici), fallback al canale RFCOMM fisso via reflection.
      */
     private fun openSocketWithFallback(device: BluetoothDevice): BluetoothSocket {
+        var standard: BluetoothSocket? = null
         return try {
-            val s = device.createRfcommSocketToServiceRecord(SPP_UUID)
-            s.connect()
-            s
+            standard = device.createRfcommSocketToServiceRecord(SPP_UUID)
+            standard.connect()
+            standard
         } catch (e: IOException) {
-            val fallback = device.javaClass
-                .getMethod("createRfcommSocket", Int::class.javaPrimitiveType)
-                .invoke(device, 1) as BluetoothSocket
-            fallback.connect()
+            runCatching { standard?.close() }
+            // La reflection incapsula l'IOException di createRfcommSocket (es. Bluetooth non
+            // pronto) in InvocationTargetException: va riportata a IOException, altrimenti
+            // sfugge al catch del chiamante.
+            val fallback = try {
+                device.javaClass
+                    .getMethod("createRfcommSocket", Int::class.javaPrimitiveType)
+                    .invoke(device, 1) as BluetoothSocket
+            } catch (ite: InvocationTargetException) {
+                throw (ite.targetException as? IOException) ?: IOException(ite.targetException)
+            }
+            try {
+                fallback.connect()
+            } catch (connectError: IOException) {
+                runCatching { fallback.close() }
+                throw connectError
+            }
             fallback
         }
     }

@@ -3,6 +3,7 @@ package com.patreek.drivedash.obd
 import android.content.res.Configuration
 import android.graphics.Typeface
 import android.os.Bundle
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -31,9 +32,11 @@ import com.patreek.drivedash.obd.dtc.DtcFragment
 import com.patreek.drivedash.obd.layout.FieldRect
 import com.patreek.drivedash.obd.layout.ObdDashboardLayoutConfig
 import com.patreek.drivedash.obd.polling.ObdValue
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+private const val TAG = "ObdDashboard"
 private const val DATE_TIME_TICK_MS = 30_000L
 
 // Tetto massimo dell'autosize: senza questo, il default (fino a ~112sp) riempie quasi
@@ -239,13 +242,25 @@ class ObdDashboardFragment : Fragment() {
         }
         val deviceAddress = ObdDevicePreference.get(requireContext())
         if (deviceAddress != null) {
-            lifecycleScope.launch {
-                ServiceLocator.elmBluetoothManager.connect(deviceAddress)
-                if (ElmProtocolInitializer(ServiceLocator.elmBluetoothManager).initialize()) {
+            // Rete di sicurezza: questa pagina parte al boot insieme al launcher (anche se la
+            // pagina di avvio è la home, ViewPager2 la crea con offscreenPageLimit=1), quindi
+            // un'eccezione OBD qui chiuderebbe DriveDash e farebbe comparire il selettore
+            // launcher di Android. L'errore resta visibile nello stato di connessione.
+            lifecycleScope.launch(obdErrorHandler) {
+                val manager = ServiceLocator.elmBluetoothManager
+                manager.connect(deviceAddress)
+                if (manager.state.value is ConnectionState.Initializing &&
+                    ElmProtocolInitializer(manager).initialize()
+                ) {
                     ServiceLocator.obdPollingManager.start(lifecycleScope, useMock = false)
                 }
             }
         }
+    }
+
+    private val obdErrorHandler = CoroutineExceptionHandler { _, error ->
+        Log.e(TAG, "Errore OBD non gestito, ignorato per non chiudere il launcher", error)
+        ServiceLocator.elmBluetoothManager.markError(error.message ?: "Errore OBD")
     }
 
     override fun onStop() {
