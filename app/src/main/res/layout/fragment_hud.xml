@@ -1,62 +1,114 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout
+<!--
+    HUD stile NFSU2: elementi agli angoli e dimensionati in percentuale dello schermo, così
+    restano proporzionati sia sul telefono sia sul 1024x600 dell'head unit; centro libero.
+-->
+<androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#05070D">
+    android:background="#000000">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="12dp"
-        android:paddingEnd="24dp"
-        android:paddingBottom="36dp">
+    <!-- In alto a sinistra: riquadro brano in riproduzione (visibile solo durante il play). -->
+    <com.patreek.drivedash.hud.HudNowPlayingView
+        android:id="@+id/nowPlaying"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="10dp"
+        android:visibility="gone"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_percent="0.42"
+        app:layout_constraintHeight_percent="0.22" />
 
-        <!-- Sinistra: minimappa circolare (quadrata per costruzione, centrata nella cella). -->
-        <FrameLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1">
+    <!-- Icona arancione con le quattro frecce, sotto il riquadro brano. -->
+    <com.patreek.drivedash.hud.HudNavIconView
+        android:id="@+id/navIcon"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="4dp"
+        app:layout_constraintDimensionRatio="1:1"
+        app:layout_constraintHeight_percent="0.17"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/nowPlayingSpace" />
 
-            <com.patreek.drivedash.hud.HudMinimapView
-                android:id="@+id/minimap"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_gravity="center" />
+    <!-- Segnaposto con la stessa altezza del riquadro brano: l'icona resta ferma anche quando
+         il riquadro è nascosto (GONE annullerebbe il vincolo). -->
+    <Space
+        android:id="@+id/nowPlayingSpace"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_percent="0.42"
+        app:layout_constraintHeight_percent="0.22" />
 
-            <!-- Attribuzione richiesta dalla licenza ODbL dei dati OpenStreetMap. -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom|start"
-                android:text="@string/hud_map_attribution"
-                android:textColor="#55617A"
-                android:textSize="9sp" />
+    <!-- In alto al centro: freccia 3D blu (qui punta il Nord; toccandola si mostra il nome della
+         via attuale o uno di prova) e sotto il nome della via, che compare per qualche secondo
+         quando il GPS rileva un cambio strada. -->
+    <com.patreek.drivedash.hud.HudNorthArrowView
+        android:id="@+id/northArrow"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        app:layout_constraintEnd_toEndOf="@id/streetName"
+        app:layout_constraintStart_toStartOf="@id/streetName"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_percent="0.2"
+        app:layout_constraintHeight_percent="0.2" />
 
-        </FrameLayout>
+    <com.patreek.drivedash.hud.HudStreetNameView
+        android:id="@+id/streetName"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="invisible"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/northArrow"
+        app:layout_constraintWidth_percent="0.4"
+        app:layout_constraintHeight_percent="0.085" />
 
-        <!-- Destra: contagiri + velocità + marcia + barra boost. -->
-        <com.patreek.drivedash.hud.HudGaugeView
-            android:id="@+id/gauge"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1" />
+    <!-- In basso a sinistra: minimappa circolare. -->
+    <com.patreek.drivedash.hud.HudMinimapView
+        android:id="@+id/minimap"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="10dp"
+        android:layout_marginBottom="14dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintDimensionRatio="1:1"
+        app:layout_constraintHeight_percent="0.46"
+        app:layout_constraintStart_toStartOf="parent" />
 
-    </LinearLayout>
+    <!-- In basso a destra: contagiri + velocità + marcia + boost. -->
+    <com.patreek.drivedash.hud.HudGaugeView
+        android:id="@+id/gauge"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginEnd="6dp"
+        android:layout_marginBottom="6dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHeight_percent="0.52"
+        app:layout_constraintWidth_percent="0.4" />
 
     <!-- Stesso pill a puntini di home e dash: pagine home + dash + HUD (ultimo, selezionato). -->
     <LinearLayout
         android:id="@+id/pageIndicator"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="10dp"
-        android:orientation="horizontal"
-        android:gravity="center"
         android:background="@drawable/bg_chrome_pill"
+        android:gravity="center"
+        android:orientation="horizontal"
         android:paddingHorizontal="10dp"
-        android:paddingVertical="6dp" />
+        android:paddingVertical="6dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
 
-</FrameLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

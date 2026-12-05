@@ -2,10 +2,10 @@ package com.patreek.drivedash.hud
 
 import android.graphics.Color
 
-/** Palette HUD "notte al neon": fondo blu-nero, accenti ciano/arancio, rosso solo per i limiti.
+/** Palette HUD "notte al neon": fondo nero, accenti ciano/arancio, rosso solo per i limiti.
  * Ispirata all'atmosfera dei giochi di corse notturne, grafica interamente originale. */
 object HudPalette {
-    val BACKGROUND = Color.parseColor("#05070D")
+    val BACKGROUND = Color.BLACK
     val TRACK = Color.parseColor("#141C2B")
     val RED_ZONE_TRACK = Color.parseColor("#3A0D12")
     val CYAN = Color.parseColor("#2FC8FF")

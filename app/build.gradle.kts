@@ -53,12 +53,17 @@ android {
         }
         debug {
             isMinifyEnabled = false
+            // Pacchetto separato: la build di sviluppo si installa accanto alla release (firmata
+            // con un'altra chiave) senza conflitti e senza toccarne dati/impostazioni.
+            applicationIdSuffix = ".debug"
         }
     }
 
     buildFeatures {
         viewBinding = true
         compose = false
+        // BuildConfig.DEBUG: nomi via di esempio sull'HUD solo nella build di sviluppo.
+        buildConfig = true
     }
 
     compileOptions {

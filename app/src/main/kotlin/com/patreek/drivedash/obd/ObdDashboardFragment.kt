@@ -123,6 +123,8 @@ class ObdDashboardFragment : Fragment() {
     private var reconnectJob: Job? = null
     private val preheatAlert = PreheatAlertMonitor()
     private var alertBanner: View? = null
+    /** Prova manuale del banner (pressione lunga sulla dash): resta finché non lo si tocca. */
+    private var alertPreview = false
 
     /** Anteprima temporanea (tap sulla dash): non persistita, non tocca il tema dell'app. */
     private var previewFlipped = false
@@ -151,6 +153,14 @@ class ObdDashboardFragment : Fragment() {
         binding.dashCanvas.setOnClickListener {
             previewFlipped = !previewFlipped
             applyTheme()
+        }
+        // Prova dell'avviso LOW WATER TEMP: pressione lunga sulla dash lo mostra anche senza le
+        // condizioni reali (motore freddo al minimo alto); un tap sul banner lo chiude.
+        binding.dashCanvas.setOnLongClickListener {
+            val banner = alertBanner ?: return@setOnLongClickListener false
+            alertPreview = true
+            banner.visibility = View.VISIBLE
+            true
         }
         // I tetti dei campi in evidenza dipendono dall'altezza reale del canvas: ricalcolati
         // solo quando cambia (primo layout, rotazione), in post perché cambiare la config
@@ -255,6 +265,7 @@ class ObdDashboardFragment : Fragment() {
             isClickable = true
             setOnClickListener {
                 preheatAlert.acknowledge()
+                alertPreview = false
                 visibility = View.GONE
             }
         }
@@ -275,7 +286,7 @@ class ObdDashboardFragment : Fragment() {
             rpm = numeric(DEFAULT_FIELD_BINDINGS.getValue("boxRpm")),
             speedKmh = numeric(DEFAULT_FIELD_BINDINGS.getValue("boxSpeed"))
         )
-        alertBanner?.visibility = if (visible) View.VISIBLE else View.GONE
+        alertBanner?.visibility = if (visible || alertPreview) View.VISIBLE else View.GONE
     }
 
     private fun applyEmphasisTextCaps(canvasHeightPx: Int) {
@@ -407,7 +418,7 @@ class ObdDashboardFragment : Fragment() {
             if (state !is ConnectionState.Connected) {
                 clearFieldsToUnavailable()
                 preheatAlert.reset()
-                alertBanner?.visibility = View.GONE
+                alertBanner?.visibility = if (alertPreview) View.VISIBLE else View.GONE
             }
         }
     }

@@ -1,6 +1,7 @@
 package com.patreek.drivedash.hud
 
 import android.content.Context
+import android.graphics.RectF
 import android.location.Location
 import android.util.AttributeSet
 import android.view.MotionEvent
@@ -22,6 +23,12 @@ private const val MAX_FPS = 30
 private const val CAMERA_EASE_MS = 1000
 // Sotto questa velocità il bearing GPS è rumore (da fermi gira a caso): si tiene l'ultimo.
 private const val HEADING_MIN_SPEED_KMH = 5f
+// Layer quasi invisibile dello stile (transportation_name) da cui si legge il nome della via.
+private const val STREET_PROBE_LAYER = "street-name-probe"
+// Semi-lato del quadrato interrogato attorno all'auto, in frazione del lato della mappa.
+private const val STREET_PROBE_HALF = 0.03f
+// Letture consecutive uguali prima di considerare la via "cambiata": evita sfarfallii agli incroci.
+private const val STREET_CONFIRMATIONS = 2
 
 /**
  * Minimappa circolare dell'HUD: MapLibre con stile neon dedicato (assets/hud_minimap_style.json,
@@ -43,6 +50,18 @@ class HudMinimapView @JvmOverloads constructor(
     private var styleLoaded = false
     private var lastCamera: CameraPosition? = null
     private var bearing = 0.0
+    private var candidateStreet: String? = null
+    private var candidateCount = 0
+    private var currentStreet: String? = null
+
+    /** Ultima via riconosciuta sotto l'auto, null se non ancora letta. */
+    val street: String? get() = currentStreet
+
+    /** Chiamato quando la via sotto l'auto cambia (letta dalle tile già caricate, funziona offline). */
+    var onStreetChanged: ((String) -> Unit)? = null
+
+    /** Chiamato a ogni fix con il bearing di marcia usato per ruotare la mappa. */
+    var onBearingChanged: ((Float) -> Unit)? = null
 
     init {
         setBackgroundColor(HudPalette.BACKGROUND)
@@ -120,7 +139,7 @@ class HudMinimapView @JvmOverloads constructor(
             .build()
         val firstFix = lastCamera == null
         lastCamera = camera
-        frame.bearing = bearing.toFloat()
+        onBearingChanged?.invoke(bearing.toFloat())
         frame.hasFix = true
 
         val loadedMap = map ?: return
@@ -132,6 +151,26 @@ class HudMinimapView @JvmOverloads constructor(
             // Interpolazione lineare: a velocità costante l'auto scorre senza accelerazioni
             // fittizie a ogni fix (l'easing di default rallenta a inizio/fine di ogni tratto).
             loadedMap.easeCamera(update, CAMERA_EASE_MS, false)
+        }
+        detectStreet(loadedMap)
+    }
+
+    private fun detectStreet(loadedMap: MapboxMap) {
+        val c = width / 2f
+        val half = width * STREET_PROBE_HALF
+        val name = runCatching {
+            loadedMap.queryRenderedFeatures(RectF(c - half, c - half, c + half, c + half), STREET_PROBE_LAYER)
+                .firstNotNullOfOrNull { feature ->
+                    feature.getStringProperty("name")?.takeIf { it.isNotBlank() }
+                }
+        }.getOrNull() ?: return
+        if (name == candidateStreet) candidateCount++ else {
+            candidateStreet = name
+            candidateCount = 1
+        }
+        if (candidateCount >= STREET_CONFIRMATIONS && name != currentStreet) {
+            currentStreet = name
+            onStreetChanged?.invoke(name)
         }
     }
 

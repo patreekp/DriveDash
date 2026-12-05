@@ -5,6 +5,9 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.PlaybackState
 import android.os.Bundle
 import android.os.Looper
 import android.view.LayoutInflater
@@ -16,15 +19,18 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.patreek.drivedash.BuildConfig
 import com.patreek.drivedash.core.di.ServiceLocator
 import com.patreek.drivedash.core.ui.renderPageDots
 import com.patreek.drivedash.databinding.FragmentHudBinding
+import com.patreek.drivedash.home.androidauto.media.MediaSessionWatcher
 import com.patreek.drivedash.launcher.PagerIndicatorState
 import com.patreek.drivedash.obd.bluetooth.ConnectionState
 import com.patreek.drivedash.obd.polling.ObdValue
 import kotlinx.coroutines.launch
 
 private const val GPS_MIN_INTERVAL_MS = 500L
+private val SAMPLE_STREETS = listOf("Beacon Hill West", "Via Emilia Ovest", "Corso Vittorio Emanuele II")
 
 /**
  * Pagina 2 del pager: HUD con minimappa a sinistra e strumenti a destra.
@@ -44,6 +50,9 @@ class HudFragment : Fragment() {
 
     private var locationManager: LocationManager? = null
     private var permissionAsked = false
+    private var mediaWatcher: MediaSessionWatcher? = null
+    private var sampleIndex = 0
+    private var mediaController: MediaController? = null
 
     private val locationListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
@@ -75,6 +84,37 @@ class HudFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         locationManager = requireContext().getSystemService(LocationManager::class.java)
+        binding.minimap.onStreetChanged = { name -> _binding?.streetName?.showStreet(name) }
+        binding.minimap.onBearingChanged = { bearing -> _binding?.northArrow?.setHeading(bearing) }
+        // Tap sulla freccia: rimostra il nome della via attuale. Nella build di sviluppo, se il
+        // GPS non ne ha ancora riconosciuta una, mostra un nome di esempio (per provare lo stile).
+        binding.northArrow.setOnClickListener {
+            val name = binding.minimap.street
+                ?: if (BuildConfig.DEBUG) SAMPLE_STREETS[sampleIndex++ % SAMPLE_STREETS.size] else null
+            name?.let { binding.streetName.showStreet(it) }
+        }
+        binding.nowPlaying.onZoneTapped = { zone ->
+            val controls = mediaController?.transportControls
+            when (zone) {
+                HudNowPlayingView.Zone.PREVIOUS -> controls?.skipToPrevious()
+                HudNowPlayingView.Zone.NEXT -> controls?.skipToNext()
+                HudNowPlayingView.Zone.PLAY_PAUSE ->
+                    if (mediaController?.playbackState?.state == PlaybackState.STATE_PLAYING) controls?.pause()
+                    else controls?.play()
+            }
+        }
+        val watcher = MediaSessionWatcher(requireContext().applicationContext)
+        mediaWatcher = watcher
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                watcher.start()
+                try {
+                    watcher.activeController.collect { renderNowPlaying(it) }
+                } finally {
+                    watcher.stop()
+                }
+            }
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { observeSnapshot() }
@@ -141,6 +181,29 @@ class HudFragment : Fragment() {
             PackageManager.PERMISSION_GRANTED
     }
 
+    /** Riquadro brano visibile in riproduzione e in pausa (così il tap centrale può riprendere
+     * la riproduzione); nascosto se non c'è nessun brano o la sessione è ferma. */
+    private fun renderNowPlaying(controller: MediaController?) {
+        mediaController = controller
+        val box = _binding?.nowPlaying ?: return
+        val state = controller?.playbackState?.state
+        val active = state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_PAUSED ||
+            state == PlaybackState.STATE_BUFFERING
+        val metadata = controller?.metadata
+        val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
+        if (!active || title.isNullOrBlank()) {
+            box.visibility = View.GONE
+            return
+        }
+        box.setTrack(
+            artist = metadata.getString(MediaMetadata.METADATA_KEY_ARTIST)
+                ?: metadata.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST),
+            title = title,
+            album = metadata.getString(MediaMetadata.METADATA_KEY_ALBUM)
+        )
+        box.visibility = View.VISIBLE
+    }
+
     private suspend fun observeSnapshot() {
         ServiceLocator.obdPollingManager.snapshot.collect { snapshot ->
             fun numeric(id: String) = (snapshot[id] as? ObdValue.Numeric)?.value
@@ -153,7 +216,8 @@ class HudFragment : Fragment() {
                 speedKmh = numeric("vehicle_speed"),
                 rpm = numeric("engine_rpm"),
                 gear = gear,
-                boostBar = HudMath.boostBar(numeric("intake_pressure"), numeric("barometric_pressure"))
+                boostBar = HudMath.boostBar(numeric("intake_pressure"), numeric("barometric_pressure")),
+                loadPercent = numeric("engine_load")
             )
         }
     }
@@ -176,6 +240,8 @@ class HudFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        mediaWatcher = null
+        mediaController = null
         _binding = null
     }
 }
