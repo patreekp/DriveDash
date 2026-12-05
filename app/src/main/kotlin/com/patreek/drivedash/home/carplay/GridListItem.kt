@@ -32,7 +32,7 @@ enum class BuiltInApp(val labelRes: Int, val iconRes: Int, val defaultIconAsset:
     CALENDAR(R.string.action_open_calendar, R.drawable.ic_calendar_tile, "launcher_icons/ios27_calendar.png"),
     // Non più nella sidebar (vedi mockCarPlay.png, dove "Settings" è una tile della griglia
     // come le altre) — ultima tile, dopo gli slot configurati dall'utente.
-    SETTINGS(R.string.settings_title, R.drawable.ic_settings_tile, null);
+    SETTINGS(R.string.settings_title, R.drawable.ic_settings_tile, "launcher_icons/ios27_settings.png");
 
     val defaultIconAssetDark: String? get() = defaultIconAsset?.replace(".png", "_dark.png")
 }

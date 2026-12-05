@@ -35,9 +35,9 @@ class ElmBluetoothManager(private val context: Context) {
     private val _state = MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
     val state: StateFlow<ConnectionState> = _state
 
-    private var socket: BluetoothSocket? = null
-    private var input: InputStream? = null
-    private var output: OutputStream? = null
+    @Volatile private var socket: BluetoothSocket? = null
+    @Volatile private var input: InputStream? = null
+    @Volatile private var output: OutputStream? = null
 
     suspend fun connect(deviceAddress: String) = withContext(serialDispatcher) {
         if (!hasBluetoothConnectPermission()) {
@@ -142,11 +142,22 @@ class ElmBluetoothManager(private val context: Context) {
     }
 
     suspend fun disconnect() = withContext(serialDispatcher) {
+        releaseSocket()
+        _state.value = ConnectionState.Disconnected
+    }
+
+    /** Chiude il socket SENZA toccare lo stato: tra un tentativo di riconnessione e l'altro
+     * l'utente continua a vedere il motivo dell'ultimo errore, non un generico "Non connesso".
+     * Volutamente NON sul serialDispatcher: se una read è bloccata su un adattatore muto,
+     * occupa quel thread per sempre — chiudere il socket da un altro thread è proprio ciò
+     * che la sblocca (IOException). */
+    fun closeSocket() = releaseSocket()
+
+    private fun releaseSocket() {
         runCatching { socket?.close() }
         socket = null
         input = null
         output = null
-        _state.value = ConnectionState.Disconnected
     }
 
     private fun bluetoothAdapter(): BluetoothAdapter? =

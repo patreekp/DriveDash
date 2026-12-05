@@ -32,12 +32,17 @@ import com.patreek.drivedash.obd.dtc.DtcFragment
 import com.patreek.drivedash.obd.layout.FieldRect
 import com.patreek.drivedash.obd.layout.ObdDashboardLayoutConfig
 import com.patreek.drivedash.obd.polling.ObdValue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val TAG = "ObdDashboard"
 private const val DATE_TIME_TICK_MS = 30_000L
+private const val RECONNECT_INITIAL_DELAY_MS = 3_000L
+private const val RECONNECT_MAX_DELAY_MS = 30_000L
 
 // Tetto massimo dell'autosize: senza questo, il default (fino a ~112sp) riempie quasi
 // sempre il riquadro al massimo consentito, risultando enorme sugli schermi ad alta
@@ -57,10 +62,12 @@ private val FIELD_TEXT_MAX_SP_OVERRIDES = mapOf(
 // (vedi applyEmphasisTextCaps). La marcia può riempire tutto il suo box (l'autosize la tiene
 // comunque dentro); velocità e orario arrivano al massimo a questa frazione dell'altezza del
 // box marcia, così la marcia resta sempre il testo più grande della dash — un solo carattere
-// alto quasi quanto il box (~85% con l'interlinea del font) contro il 70% degli altri.
+// alto quasi quanto il box (~85% con l'interlinea del font) contro il 50% degli altri.
+// 0.70 provato sul head unit (dic 2026): orario e velocità risultavano visivamente più
+// grandi della marcia (l'orario è largo 5 caratteri).
 private const val GEAR_FIELD_ID = "boxGear"
 private val EMPHASIS_FIELD_IDS = setOf("boxSpeed", "boxTime")
-private const val EMPHASIS_MAX_RATIO_OF_GEAR_BOX = 0.70f
+private const val EMPHASIS_MAX_RATIO_OF_GEAR_BOX = 0.50f
 
 /**
  * Quale valore (id in PidRegistry) mostra ciascun riquadro. Mappa dati e non codice apposta:
@@ -102,6 +109,8 @@ class ObdDashboardFragment : Fragment() {
     private val fieldViews = mutableMapOf<String, TextView>()
     private var fieldRects: Map<String, FieldRect> = emptyMap()
     private var background: ImageView? = null
+
+    private var reconnectJob: Job? = null
 
     /** Anteprima temporanea (tap sulla dash): non persistita, non tocca il tema dell'app. */
     private var previewFlipped = false
@@ -246,15 +255,41 @@ class ObdDashboardFragment : Fragment() {
             // pagina di avvio è la home, ViewPager2 la crea con offscreenPageLimit=1), quindi
             // un'eccezione OBD qui chiuderebbe DriveDash e farebbe comparire il selettore
             // launcher di Android. L'errore resta visibile nello stato di connessione.
-            lifecycleScope.launch(obdErrorHandler) {
-                val manager = ServiceLocator.elmBluetoothManager
+            reconnectJob?.cancel()
+            reconnectJob = lifecycleScope.launch(obdErrorHandler) { runConnectionLoop(deviceAddress) }
+        }
+    }
+
+    /**
+     * Connessione con riconnessione automatica finché la pagina è visibile: all'accensione
+     * dell'auto il Bluetooth del head unit si accende DOPO l'avvio del launcher, e l'adattatore
+     * ELM può non rispondere subito o cadere a metà sessione. A ogni fallimento il socket viene
+     * chiuso (senza cancellare il messaggio di errore a schermo) e si ritenta con attesa
+     * crescente; un errore imprevisto in un tentativo non interrompe il ciclo.
+     */
+    private suspend fun runConnectionLoop(deviceAddress: String) {
+        val manager = ServiceLocator.elmBluetoothManager
+        var retryDelayMs = RECONNECT_INITIAL_DELAY_MS
+        while (true) {
+            try {
                 manager.connect(deviceAddress)
                 if (manager.state.value is ConnectionState.Initializing &&
                     ElmProtocolInitializer(manager).initialize()
                 ) {
+                    retryDelayMs = RECONNECT_INITIAL_DELAY_MS
                     ServiceLocator.obdPollingManager.start(lifecycleScope, useMock = false)
+                    manager.state.first { it !is ConnectionState.Connected }
+                    ServiceLocator.obdPollingManager.stop()
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Tentativo di connessione OBD fallito", e)
+                manager.markError(e.message ?: "Errore OBD")
             }
+            manager.closeSocket()
+            delay(retryDelayMs)
+            retryDelayMs = (retryDelayMs * 2).coerceAtMost(RECONNECT_MAX_DELAY_MS)
         }
     }
 
@@ -265,6 +300,8 @@ class ObdDashboardFragment : Fragment() {
 
     override fun onStop() {
         super.onStop()
+        reconnectJob?.cancel()
+        reconnectJob = null
         ServiceLocator.obdPollingManager.stop()
         if (!ServiceLocator.obdModePreferenceRepository.isMockEnabled()) {
             lifecycleScope.launch { ServiceLocator.elmBluetoothManager.disconnect() }
