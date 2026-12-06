@@ -24,8 +24,8 @@
          indipendente dal tema — stesso principio del "chrome" sopra). -->
     <color name="mediaAccent">#4FC3F7</color>
 
-    <!-- Dashboard OBD: entrambe le varianti (testo + colore di riempimento del "letterbox"
-         attorno all'immagine, campionato per-pixel dagli sfondi stessi — vedi obd_dashboard_bg_*)
+    <!-- Dashboard OBD: entrambe le varianti (testo + colore di sfondo, che è anche il
+         riempimento del "letterbox" attorno al canvas)
          sono SEMPRE disponibili come costanti letterali, non attr di tema: la pagina sceglie
          esplicitamente quale usare (tema attivo, eventualmente invertito dal tap di anteprima —
          vedi ObdDashboardFragment), non si affida alla risoluzione automatica day/night. -->
@@ -33,6 +33,9 @@
     <color name="obdFieldTextDark">#FFFFFF</color>
     <color name="obdLetterboxFillLight">#AFA38B</color>
     <color name="obdLetterboxFillDark">#000000</color>
+    <!-- Cornici ed etichette dei campi della dash (campionate dai vecchi sfondi PNG). -->
+    <color name="obdFrameDark">#FBF9F6</color>
+    <color name="obdFrameLight">#000000</color>
 
     <!-- Etichette della griglia CarPlay: il wallpaper sta dietro ai pulsanti su tutto lo
          schermo, quindi il colore giusto dipende dalla luminanza dello sfondo SCELTO

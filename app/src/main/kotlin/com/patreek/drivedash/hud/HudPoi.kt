@@ -17,14 +17,25 @@ object HudPoi {
     /** Oltre questa distanza un punto non compare nemmeno sul bordo. */
     const val EDGE_RADIUS_M = 200f
 
-    val CLASSES = setOf("fuel", "car", "parking", "cafe", "fast_food", "restaurant", "police")
+    /** Tutti i punti tranne le fermate bus, che in città riempirebbero la mappa. */
+    private val EXCLUDED = setOf("bus")
+    private val FOOD = setOf("cafe", "fast_food", "restaurant", "bar", "beer", "ice_cream", "food", "bakery")
+    private val EMERGENCY = setOf("police", "hospital", "fire_station", "pharmacy", "doctors", "dentist", "veterinary")
+
+    private val FUEL_COLOR = Color.parseColor("#C9C22A")
+    private val PARKING_COLOR = Color.parseColor("#3A7FD8")
+    private val FOOD_COLOR = Color.parseColor("#6CCFD8")
+    private val EMERGENCY_COLOR = Color.parseColor("#D8283A")
+    private val OTHER_COLOR = Color.parseColor("#2DB52D")
+
+    fun isShown(poiClass: String): Boolean = poiClass !in EXCLUDED
 
     fun colorFor(poiClass: String): Int = when (poiClass) {
-        "fuel" -> Color.parseColor("#C9C22A")
-        "car" -> Color.parseColor("#2DB52D")
-        "parking" -> Color.parseColor("#3A7FD8")
-        "police" -> Color.parseColor("#D8283A")
-        else -> Color.parseColor("#6CCFD8")
+        "fuel" -> FUEL_COLOR
+        "parking" -> PARKING_COLOR
+        in FOOD -> FOOD_COLOR
+        in EMERGENCY -> EMERGENCY_COLOR
+        else -> OTHER_COLOR
     }
 
     data class Poi(val latitude: Double, val longitude: Double, val color: Int)

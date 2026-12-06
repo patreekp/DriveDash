@@ -32,6 +32,7 @@ import com.patreek.drivedash.obd.bluetooth.ElmProtocolInitializer
 import com.patreek.drivedash.obd.bluetooth.ObdDevicePreference
 import com.patreek.drivedash.obd.alert.PreheatAlertMonitor
 import com.patreek.drivedash.obd.dtc.DtcFragment
+import com.patreek.drivedash.obd.layout.DashFramesView
 import com.patreek.drivedash.obd.layout.FieldRect
 import com.patreek.drivedash.obd.layout.ObdDashboardLayoutConfig
 import com.patreek.drivedash.obd.polling.ObdValue
@@ -118,7 +119,8 @@ class ObdDashboardFragment : Fragment() {
     private val binding get() = _binding!!
     private val fieldViews = mutableMapOf<String, TextView>()
     private var fieldRects: Map<String, FieldRect> = emptyMap()
-    private var background: ImageView? = null
+    private var frames: DashFramesView? = null
+    private var logo: ImageView? = null
 
     private var reconnectJob: Job? = null
     private val preheatAlert = PreheatAlertMonitor()
@@ -195,8 +197,17 @@ class ObdDashboardFragment : Fragment() {
             dashCanvas.layoutParams = lp
         }
 
-        background = ImageView(requireContext()).apply { scaleType = ImageView.ScaleType.FIT_XY }
-        dashCanvas.addView(background)
+        // Sfondo a tinta unita (colore del root, vedi applyTheme): cornici, etichette e logo
+        // sono disegnati dall'app a partire dal JSON, non più stampati in un'immagine.
+        frames = DashFramesView(requireContext(), config).also {
+            dashCanvas.addPercentChild(it, 0f, 0f, 100f, 100f)
+        }
+        logo = config.logo?.let { rect ->
+            ImageView(requireContext()).apply {
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                dashCanvas.addPercentChild(this, rect.x, rect.y, rect.w, rect.h)
+            }
+        }
 
         fieldViews.clear()
         config.fields.forEach { (id, rect) ->
@@ -319,8 +330,10 @@ class ObdDashboardFragment : Fragment() {
      * all'avvio e a ogni tap di anteprima, senza ricostruire il layout dei campi. */
     private fun applyTheme() {
         val isDark = effectiveIsDark
-        val bgRes = if (isDark) R.drawable.obd_dashboard_bg_dark else R.drawable.obd_dashboard_bg_light
-        background?.setImageDrawable(ContextCompat.getDrawable(requireContext(), bgRes))
+        frames?.color = ContextCompat.getColor(
+            requireContext(), if (isDark) R.color.obdFrameDark else R.color.obdFrameLight
+        )
+        applyLogo()
 
         val textColorRes = if (isDark) R.color.obdFieldTextDark else R.color.obdFieldTextLight
         val textColor = ContextCompat.getColor(requireContext(), textColorRes)
@@ -328,6 +341,19 @@ class ObdDashboardFragment : Fragment() {
 
         val fillRes = if (isDark) R.color.obdLetterboxFillDark else R.color.obdLetterboxFillLight
         binding.root.setBackgroundColor(ContextCompat.getColor(requireContext(), fillRes))
+    }
+
+    /** Logo scelto nelle Impostazioni, nella variante per lo sfondo corrente. */
+    private fun applyLogo() {
+        val view = logo ?: return
+        val choice = ServiceLocator.dashLogoPreferenceRepository.get()
+        val res = if (effectiveIsDark) choice.darkRes else choice.lightRes
+        view.setImageDrawable(res?.let { ContextCompat.getDrawable(requireContext(), it) })
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applyLogo() // la scelta può essere cambiata nelle Impostazioni nel frattempo
     }
 
     override fun onStart() {
@@ -458,6 +484,8 @@ class ObdDashboardFragment : Fragment() {
         super.onDestroyView()
         fieldViews.clear()
         alertBanner = null
+        frames = null
+        logo = null
         _binding = null
     }
 }

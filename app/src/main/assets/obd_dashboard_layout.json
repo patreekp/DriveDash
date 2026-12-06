@@ -2,19 +2,236 @@
   "canvasWidth": 1024,
   "canvasHeight": 600,
   "fields": {
-    "boxFuelRail":   { "x": 17.2, "y": 9.5,  "w": 9.7,  "h": 13.5 },
-    "boxIntake":     { "x": 28.4, "y": 9.5,  "w": 9.7,  "h": 13.5 },
-    "boxGear":       { "x": 40.3, "y": 9.1,  "w": 19.3, "h": 18.7 },
-    "boxLoad":       { "x": 61.3, "y": 9.5,  "w": 9.7,  "h": 13.5 },
-    "boxMaf":        { "x": 73.3, "y": 9.5,  "w": 9.7,  "h": 13.5 },
-    "boxSpeed":      { "x": 29.1, "y": 32.1, "w": 19.9, "h": 19.6 },
-    "boxRpm":        { "x": 50,   "y": 32.1, "w": 19.9, "h": 19.6 },
-    "boxDate":       { "x": 17.3, "y": 55.3, "w": 24.5, "h": 18.2 },
-    "boxTime":       { "x": 56.9, "y": 55.3, "w": 24.5, "h": 18.2 },
-    "boxTAmbient":   { "x": 17.1, "y": 78.4, "w": 11.2, "h": 13.9 },
-    "boxTOil":       { "x": 30.7, "y": 78.4, "w": 11.2, "h": 13.9 },
-    "boxTWater":     { "x": 44.1, "y": 78.4, "w": 11.2, "h": 13.9 },
-    "boxFuelPr":     { "x": 57.7, "y": 78.4, "w": 11.2, "h": 13.9 },
-    "boxFuelLevel":  { "x": 69.9, "y": 78.4, "w": 11.2, "h": 13.9 }
+    "boxFuelRail": {
+      "x": 17.2,
+      "y": 9.5,
+      "w": 9.7,
+      "h": 13.5,
+      "frame": {
+        "x": 16.6,
+        "y": 7.83,
+        "w": 10.64,
+        "h": 16.17
+      },
+      "label": "f rail pr",
+      "labelSize": 2.5,
+      "labelBaseline": 0.3,
+      "labelAnchor": 0.5
+    },
+    "boxIntake": {
+      "x": 28.4,
+      "y": 9.5,
+      "w": 9.7,
+      "h": 13.5,
+      "frame": {
+        "x": 28.22,
+        "y": 7.83,
+        "w": 10.55,
+        "h": 16.17
+      },
+      "label": "intake pr",
+      "labelSize": 2.5,
+      "labelBaseline": 0.3,
+      "labelAnchor": 0.48
+    },
+    "boxGear": {
+      "x": 40.3,
+      "y": 9.1,
+      "w": 19.3,
+      "h": 18.7,
+      "frame": {
+        "x": 39.75,
+        "y": 7.83,
+        "w": 19.92,
+        "h": 21.5
+      },
+      "label": "gear",
+      "labelSize": 3.5,
+      "labelBaseline": 0.3,
+      "labelAnchor": 0.5
+    },
+    "boxLoad": {
+      "x": 61.3,
+      "y": 9.5,
+      "w": 9.7,
+      "h": 13.5,
+      "frame": {
+        "x": 60.64,
+        "y": 7.83,
+        "w": 10.64,
+        "h": 16.17
+      },
+      "label": "en load",
+      "labelSize": 2.5,
+      "labelBaseline": 0.3,
+      "labelAnchor": 0.5
+    },
+    "boxMaf": {
+      "x": 73.3,
+      "y": 9.5,
+      "w": 9.7,
+      "h": 13.5,
+      "frame": {
+        "x": 72.75,
+        "y": 7.83,
+        "w": 10.64,
+        "h": 16.17
+      },
+      "label": "MAF rate",
+      "labelSize": 2.5,
+      "labelBaseline": 0.3,
+      "labelAnchor": 0.51
+    },
+    "boxSpeed": {
+      "x": 29.1,
+      "y": 32.1,
+      "w": 19.9,
+      "h": 19.6,
+      "frame": {
+        "x": 28.81,
+        "y": 31.0,
+        "w": 20.51,
+        "h": 21.33
+      },
+      "label": "speed",
+      "labelSize": 3.5,
+      "labelBaseline": 0.3,
+      "labelAnchor": 0.48
+    },
+    "boxRpm": {
+      "x": 50,
+      "y": 32.1,
+      "w": 19.9,
+      "h": 19.6,
+      "frame": {
+        "x": 49.71,
+        "y": 31.0,
+        "w": 20.51,
+        "h": 21.33
+      },
+      "label": "rpm",
+      "labelSize": 3.5,
+      "labelBaseline": 0.3,
+      "labelAnchor": 0.48
+    },
+    "boxDate": {
+      "x": 17.3,
+      "y": 55.3,
+      "w": 24.5,
+      "h": 18.2,
+      "frame": {
+        "x": 16.6,
+        "y": 53.5,
+        "w": 26.07,
+        "h": 21.5
+      },
+      "label": "date",
+      "labelSize": 3.67,
+      "labelBaseline": 0.36,
+      "labelAnchor": 0.5
+    },
+    "boxTime": {
+      "x": 56.9,
+      "y": 55.3,
+      "w": 24.5,
+      "h": 18.2,
+      "frame": {
+        "x": 56.15,
+        "y": 53.5,
+        "w": 26.17,
+        "h": 21.5
+      },
+      "label": "time",
+      "labelSize": 3.67,
+      "labelBaseline": 0.36,
+      "labelAnchor": 0.53
+    },
+    "boxTAmbient": {
+      "x": 17.1,
+      "y": 78.4,
+      "w": 11.2,
+      "h": 13.9,
+      "frame": {
+        "x": 16.6,
+        "y": 76.83,
+        "w": 12.21,
+        "h": 16.0
+      },
+      "label": "tambient",
+      "labelSize": 3.33,
+      "labelBaseline": 0.42,
+      "labelAnchor": 0.5
+    },
+    "boxTOil": {
+      "x": 30.7,
+      "y": 78.4,
+      "w": 11.2,
+      "h": 13.9,
+      "frame": {
+        "x": 29.98,
+        "y": 76.83,
+        "w": 12.21,
+        "h": 16.0
+      },
+      "label": "toil",
+      "labelSize": 3.33,
+      "labelBaseline": 0.42,
+      "labelAnchor": 0.5
+    },
+    "boxTWater": {
+      "x": 44.1,
+      "y": 78.4,
+      "w": 11.2,
+      "h": 13.9,
+      "frame": {
+        "x": 43.46,
+        "y": 76.83,
+        "w": 12.21,
+        "h": 16.0
+      },
+      "label": "twater",
+      "labelSize": 3.33,
+      "labelBaseline": 0.42,
+      "labelAnchor": 0.51
+    },
+    "boxFuelPr": {
+      "x": 57.7,
+      "y": 78.4,
+      "w": 11.2,
+      "h": 13.9,
+      "frame": {
+        "x": 57.03,
+        "y": 76.83,
+        "w": 11.33,
+        "h": 16.0
+      },
+      "label": "fuel pr",
+      "labelSize": 3.33,
+      "labelBaseline": 0.42,
+      "labelAnchor": 0.51
+    },
+    "boxFuelLevel": {
+      "x": 69.9,
+      "y": 78.4,
+      "w": 11.2,
+      "h": 13.9,
+      "frame": {
+        "x": 69.24,
+        "y": 77.0,
+        "w": 13.87,
+        "h": 16.0
+      },
+      "label": "fuel level",
+      "labelSize": 3.33,
+      "labelBaseline": 0.42,
+      "labelAnchor": 0.49
+    }
+  },
+  "frameStroke": 0.67,
+  "logo": {
+    "x": 0.59,
+    "y": 59.5,
+    "w": 6.45,
+    "h": 38.33
   }
 }

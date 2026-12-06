@@ -2,7 +2,7 @@
  "version": 8,
  "name": "DriveDash HUD minimap",
  "metadata": {
-  "description": "Minimappa HUD: fondo grigio-verde scuro, strade grigio chiaro, acqua verde-azzurro, niente edifici ne' testi (nessun glyph da scaricare). Tile OpenMapTiles da OpenFreeMap: stessa sorgente della home, cache offline condivisa. Strade con bordo bianco e riempimento grigio; layer quasi invisibile 'street-name-probe' (transportation_name) usato solo per leggere il nome della via sotto l'auto. Pallini colorati per i punti di interesse come nel gioco: giallo benzinai, verde officine/concessionarie auto, blu parcheggi, ciano bar e ristoranti, rosso polizia."
+  "description": "Minimappa HUD: fondo grigio-verde scuro, strade grigio chiaro, acqua verde-azzurro, niente edifici ne' testi (nessun glyph da scaricare). Tile OpenMapTiles da OpenFreeMap: stessa sorgente della home, cache offline condivisa. Strade con bordo bianco e riempimento grigio; layer quasi invisibile 'street-name-probe' (transportation_name) usato solo per leggere il nome della via sotto l'auto. Pallini colorati per tutti i punti di interesse (tranne le fermate bus) come nel gioco: giallo benzinai, blu parcheggi, ciano cibo e bevande, rosso emergenze (polizia, ospedali, farmacie...), verde tutto il resto."
  },
  "sources": {
   "openmaptiles": {
@@ -505,22 +505,12 @@
    "source-layer": "poi",
    "minzoom": 13,
    "filter": [
-    "match",
+    "!=",
     [
      "get",
      "class"
     ],
-    [
-     "fuel",
-     "car",
-     "parking",
-     "cafe",
-     "fast_food",
-     "restaurant",
-     "police"
-    ],
-    true,
-    false
+    "bus"
    ],
    "paint": {
     "circle-radius": [
@@ -544,13 +534,30 @@
      ],
      "fuel",
      "#C9C22A",
-     "car",
-     "#2DB52D",
      "parking",
      "#3A7FD8",
-     "police",
+     [
+      "cafe",
+      "fast_food",
+      "restaurant",
+      "bar",
+      "beer",
+      "ice_cream",
+      "food",
+      "bakery"
+     ],
+     "#6CCFD8",
+     [
+      "police",
+      "hospital",
+      "fire_station",
+      "pharmacy",
+      "doctors",
+      "dentist",
+      "veterinary"
+     ],
      "#D8283A",
-     "#6CCFD8"
+     "#2DB52D"
     ],
     "circle-stroke-color": "#1A1A1A",
     "circle-stroke-width": 1.5,

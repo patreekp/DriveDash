@@ -187,7 +187,7 @@ class HudMinimapView @JvmOverloads constructor(
         return source.querySourceFeatures(arrayOf("poi"), Expression.has("class"))
             .mapNotNull { feature ->
                 val poiClass = feature.getStringProperty("class") ?: return@mapNotNull null
-                if (poiClass !in HudPoi.CLASSES) return@mapNotNull null
+                if (!HudPoi.isShown(poiClass)) return@mapNotNull null
                 val point = feature.geometry() as? Point ?: return@mapNotNull null
                 HudPoi.Poi(point.latitude(), point.longitude(), HudPoi.colorFor(poiClass))
             }
