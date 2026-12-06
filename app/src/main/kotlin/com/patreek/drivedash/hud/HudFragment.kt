@@ -1,6 +1,7 @@
 package com.patreek.drivedash.hud
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
@@ -16,6 +17,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
@@ -26,12 +28,14 @@ import com.patreek.drivedash.core.di.ServiceLocator
 import com.patreek.drivedash.core.ui.renderPageDots
 import com.patreek.drivedash.databinding.FragmentHudBinding
 import com.patreek.drivedash.home.androidauto.media.MediaSessionWatcher
+import com.patreek.drivedash.hud.editor.DialEditorActivity
 import com.patreek.drivedash.launcher.PagerIndicatorState
 import com.patreek.drivedash.obd.bluetooth.ConnectionState
 import com.patreek.drivedash.obd.polling.ObdValue
 import kotlinx.coroutines.launch
 
 private const val GPS_MIN_INTERVAL_MS = 500L
+private const val STATE_FULL_MAP = "hud_full_map"
 private val SAMPLE_STREETS = listOf("Beacon Hill West", "Via Emilia Ovest", "Corso Vittorio Emanuele II")
 
 /**
@@ -55,6 +59,8 @@ class HudFragment : Fragment() {
     private var mediaWatcher: MediaSessionWatcher? = null
     private var sampleIndex = 0
     private var mediaController: MediaController? = null
+    private var miniMapParams: ConstraintLayout.LayoutParams? = null
+    private var fullMap = false
 
     private val locationListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
@@ -88,6 +94,13 @@ class HudFragment : Fragment() {
         locationManager = requireContext().getSystemService(LocationManager::class.java)
         binding.minimap.onStreetChanged = { name -> _binding?.streetName?.showStreet(name) }
         binding.minimap.onBearingChanged = { bearing -> _binding?.northArrow?.setHeading(bearing) }
+        miniMapParams = ConstraintLayout.LayoutParams(binding.minimap.layoutParams as ConstraintLayout.LayoutParams)
+        binding.minimap.setOnClickListener { setFullMap(true) }
+        binding.exitFullMap.setOnClickListener { setFullMap(false) }
+        binding.openEditor.setOnClickListener {
+            startActivity(Intent(requireContext(), DialEditorActivity::class.java))
+        }
+        if (savedInstanceState?.getBoolean(STATE_FULL_MAP) == true || fullMap) setFullMap(true)
         // Tap sulla freccia: rimostra il nome della via attuale. Nella build di sviluppo, se il
         // GPS non ne ha ancora riconosciuta una, mostra un nome di esempio (per provare lo stile).
         binding.northArrow.setOnClickListener {
@@ -132,6 +145,8 @@ class HudFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        // Il tema può essere cambiato nell'editor: si rilegge a ogni ritorno sulla pagina.
+        binding.gauge.style = ServiceLocator.hudDialPreferenceRepository.get()
         binding.minimap.start()
         startLocationUpdates()
     }
@@ -208,6 +223,36 @@ class HudFragment : Fragment() {
         )
     }
 
+    /**
+     * Modalità "mappa intera": la minimappa diventa lo sfondo dell'intera pagina (strumenti,
+     * riquadro brano, freccia e nome via restano sopra) e compare il pulsante indietro in basso
+     * a sinistra. Si entra toccando la minimappa.
+     */
+    private fun setFullMap(full: Boolean) {
+        val b = _binding ?: return
+        fullMap = full
+        val params = if (full) {
+            ConstraintLayout.LayoutParams(0, 0).apply {
+                startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+                endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+                topToTop = ConstraintLayout.LayoutParams.PARENT_ID
+                bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+            }
+        } else {
+            ConstraintLayout.LayoutParams(miniMapParams ?: return)
+        }
+        b.minimap.layoutParams = params
+        b.minimap.fullScreen = full
+        b.minimap.isClickable = !full
+        b.exitFullMap.visibility = if (full) View.VISIBLE else View.GONE
+        b.openEditor.visibility = if (full) View.GONE else View.VISIBLE
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_FULL_MAP, fullMap)
+    }
+
     /** Senza sessione multimediale attiva (es. app chiusa) si invia il tasto multimediale di
      * sistema: lo riceve l'ultima app che ha suonato, che così può ripartire. */
     private fun sendMediaKey(keyCode: Int) {
@@ -254,6 +299,7 @@ class HudFragment : Fragment() {
         super.onDestroyView()
         mediaWatcher = null
         mediaController = null
+        miniMapParams = null
         _binding = null
     }
 }

@@ -25,6 +25,9 @@ private val NO_FIX_TEXT = Color.parseColor("#C9CCC9")
  * del giocatore fisso al centro (mappa "heading-up": è la mappa a ruotare). I pallini colorati
  * dei punti di interesse dentro il cerchio sono un layer dello stile della mappa; qui si
  * disegnano solo quelli vicini ma fuori vista, agganciati sull'anello ([edgeDots]).
+ *
+ * In [fullScreen] (mappa a tutto schermo) niente maschera, anello né pallini sul bordo: solo
+ * il triangolo del giocatore al centro.
  */
 internal class HudMinimapFrameView(context: Context) : View(context) {
 
@@ -36,6 +39,13 @@ internal class HudMinimapFrameView(context: Context) : View(context) {
         }
 
     var edgeDots: List<HudPoi.EdgeDot> = emptyList()
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
+    var fullScreen: Boolean = false
         set(value) {
             if (field == value) return
             field = value
@@ -62,56 +72,33 @@ internal class HudMinimapFrameView(context: Context) : View(context) {
         color = NO_FIX_TEXT
     }
 
-    private var center = 0f
+    private var cx = 0f
+    private var cy = 0f
+    private var size = 0f
     private var ringRadius = 0f
     private var ringWidth = 0f
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        val size = minOf(w, h).toFloat()
-        center = size / 2f
+        size = minOf(w, h).toFloat()
+        cx = w / 2f
+        cy = h / 2f
         ringWidth = size * 0.055f
         ringRadius = size / 2f - ringWidth / 2f - size * 0.03f
         maskPath.reset()
         maskPath.addRect(0f, 0f, w.toFloat(), h.toFloat(), Path.Direction.CW)
-        maskPath.addCircle(center, center, ringRadius, Path.Direction.CW)
+        maskPath.addCircle(cx, cy, ringRadius, Path.Direction.CW)
 
-        // Triangolo isoscele stretto, punta in alto.
-        val a = size * 0.05f
+        // Triangolo isoscele stretto, punta in alto (più piccolo in proporzione a schermo intero).
+        val a = size * if (w > h * 1.2f) 0.035f else 0.05f
         playerPath.reset()
-        playerPath.moveTo(center, center - a)
-        playerPath.lineTo(center + a * 0.55f, center + a * 0.6f)
-        playerPath.lineTo(center - a * 0.55f, center + a * 0.6f)
+        playerPath.moveTo(cx, cy - a)
+        playerPath.lineTo(cx + a * 0.55f, cy + a * 0.6f)
+        playerPath.lineTo(cx - a * 0.55f, cy + a * 0.6f)
         playerPath.close()
     }
 
     override fun onDraw(canvas: Canvas) {
-        val size = width.toFloat()
-        canvas.drawPath(maskPath, maskPaint)
-
-        // Anello chiaro spesso, traslucido come il riferimento, con bordi più scuri.
-        stroke.color = RING
-        stroke.alpha = 200
-        stroke.strokeWidth = ringWidth
-        canvas.drawCircle(center, center, ringRadius, stroke)
-        stroke.alpha = 255
-        stroke.strokeWidth = size * 0.006f
-        stroke.color = RING_INNER_EDGE
-        canvas.drawCircle(center, center, ringRadius - ringWidth / 2f, stroke)
-        stroke.color = RING_OUTER_EDGE
-        canvas.drawCircle(center, center, ringRadius + ringWidth / 2f, stroke)
-
-        // Pallini dei punti fuori vista, sull'anello nella loro direzione.
-        val dotRadius = ringWidth * 0.62f
-        stroke.color = DOT_EDGE
-        stroke.strokeWidth = size * 0.006f
-        for (dot in edgeDots) {
-            val angle = Math.toRadians(dot.screenAngleDeg.toDouble())
-            val x = center + ringRadius * sin(angle).toFloat()
-            val y = center - ringRadius * cos(angle).toFloat()
-            fill.color = dot.color
-            canvas.drawCircle(x, y, dotRadius, fill)
-            canvas.drawCircle(x, y, dotRadius, stroke)
-        }
+        if (!fullScreen) drawRing(canvas)
 
         fill.color = PLAYER
         canvas.drawPath(playerPath, fill)
@@ -121,7 +108,35 @@ internal class HudMinimapFrameView(context: Context) : View(context) {
 
         if (!hasFix) {
             text.textSize = size * 0.05f
-            canvas.drawText("NO GPS SIGNAL", center, center + size * 0.14f, text)
+            canvas.drawText("NO GPS SIGNAL", cx, cy + size * 0.14f, text)
+        }
+    }
+
+    private fun drawRing(canvas: Canvas) {
+        canvas.drawPath(maskPath, maskPaint)
+
+        // Anello chiaro spesso, traslucido come il riferimento, con bordi più scuri.
+        stroke.color = RING
+        stroke.alpha = 200
+        stroke.strokeWidth = ringWidth
+        canvas.drawCircle(cx, cy, ringRadius, stroke)
+        stroke.alpha = 255
+        stroke.strokeWidth = size * 0.006f
+        stroke.color = RING_INNER_EDGE
+        canvas.drawCircle(cx, cy, ringRadius - ringWidth / 2f, stroke)
+        stroke.color = RING_OUTER_EDGE
+        canvas.drawCircle(cx, cy, ringRadius + ringWidth / 2f, stroke)
+
+        // Pallini dei punti fuori vista, sull'anello nella loro direzione.
+        val dotRadius = ringWidth * 0.62f
+        stroke.color = DOT_EDGE
+        for (dot in edgeDots) {
+            val angle = Math.toRadians(dot.screenAngleDeg.toDouble())
+            val x = cx + ringRadius * sin(angle).toFloat()
+            val y = cy - ringRadius * cos(angle).toFloat()
+            fill.color = dot.color
+            canvas.drawCircle(x, y, dotRadius, fill)
+            canvas.drawCircle(x, y, dotRadius, stroke)
         }
     }
 }

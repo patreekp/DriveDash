@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pannelli dell'editor del quadrante: grigio scuro traslucido con bordo chiaro. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#CC1E1F20" />
+    <stroke android:width="2dp" android:color="#5A5C5E" />
+    <corners android:radius="12dp" />
+</shape>

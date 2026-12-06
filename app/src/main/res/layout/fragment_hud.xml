@@ -10,6 +10,20 @@
     android:layout_height="match_parent"
     android:background="#000000">
 
+    <!-- In basso a sinistra: minimappa circolare. PRIMO figlio di proposito: tap → mappa a
+         tutto schermo (HudFragment.setFullMap) e tutto il resto deve restarle sopra (la MapView
+         è una SurfaceView: ciò che sta sotto nell'ordine di disegno verrebbe coperto). -->
+    <com.patreek.drivedash.hud.HudMinimapView
+        android:id="@+id/minimap"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="10dp"
+        android:layout_marginBottom="14dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintDimensionRatio="1:1"
+        app:layout_constraintHeight_percent="0.46"
+        app:layout_constraintStart_toStartOf="parent" />
+
     <!-- In alto a sinistra: riquadro brano, sempre visibile come nel gioco (vuoto e grigio
          quando non c'è un brano), con zone di tocco precedente / play-pausa / successivo. -->
     <com.patreek.drivedash.hud.HudNowPlayingView
@@ -72,17 +86,6 @@
         app:layout_constraintWidth_percent="0.4"
         app:layout_constraintHeight_percent="0.085" />
 
-    <!-- In basso a sinistra: minimappa circolare. -->
-    <com.patreek.drivedash.hud.HudMinimapView
-        android:id="@+id/minimap"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginStart="10dp"
-        android:layout_marginBottom="14dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintDimensionRatio="1:1"
-        app:layout_constraintHeight_percent="0.46"
-        app:layout_constraintStart_toStartOf="parent" />
 
     <!-- In basso a destra: contagiri + velocità + marcia + boost. -->
     <com.patreek.drivedash.hud.HudGaugeView
@@ -109,6 +112,40 @@
         android:paddingVertical="6dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+
+    <!-- In alto a destra: apre l'editor degli strumenti (tema e colori del quadrante). -->
+    <ImageButton
+        android:id="@+id/openEditor"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="12dp"
+        android:background="@drawable/bg_hud_round_button"
+        android:contentDescription="@string/hud_open_dial_editor"
+        android:padding="11dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_settings"
+        app:tint="#EDEBE4"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Solo a mappa intera: torna alla minimappa circolare. -->
+    <ImageButton
+        android:id="@+id/exitFullMap"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginBottom="14dp"
+        android:background="@drawable/bg_hud_round_button"
+        android:contentDescription="@string/hud_exit_full_map"
+        android:padding="14dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_back"
+        android:visibility="gone"
+        app:tint="#EDEBE4"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -64,6 +64,9 @@
     <string name="settings_start_page_home">Home (CarPlay / Android Auto)</string>
     <string name="settings_start_page_dash">Dashboard OBD</string>
     <string name="settings_start_page_hud">HUD (minimappa + strumenti)</string>
+    <string name="hud_exit_full_map">Torna alla minimappa</string>
+    <string name="hud_open_dial_editor">Personalizza strumenti</string>
+    <string name="dial_editor_back">Indietro</string>
     <string name="hud_map_attribution">© OpenStreetMap contributors · OpenFreeMap</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_light">Chiaro</string>

@@ -105,6 +105,12 @@
             android:theme="@style/Theme.DriveDash.Main" />
 
         <activity
+            android:name=".hud.editor.DialEditorActivity"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.DriveDash.Main" />
+
+        <activity
             android:name=".home.carplay.calendar.CalendarActivity"
             android:exported="false"
             android:screenOrientation="landscape"

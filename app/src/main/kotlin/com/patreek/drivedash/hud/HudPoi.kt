@@ -17,6 +17,9 @@ object HudPoi {
     /** Oltre questa distanza un punto non compare nemmeno sul bordo. */
     const val EDGE_RADIUS_M = 200f
 
+    /** Massimo di pallini sul bordo (i più vicini): in città sarebbero troppi. */
+    const val MAX_EDGE_DOTS = 3
+
     /** Tutti i punti tranne le fermate bus, che in città riempirebbero la mappa. */
     private val EXCLUDED = setOf("bus")
     private val FOOD = setOf("cafe", "fast_food", "restaurant", "bar", "beer", "ice_cream", "food", "bakery")
@@ -53,7 +56,7 @@ object HudPoi {
     /**
      * Punti tra il bordo del cerchio visibile ([visibleRadiusM]) e [EDGE_RADIUS_M]; quelli
      * dentro il cerchio li mostra già la mappa. [mapBearing]: rotazione della mappa
-     * heading-up (0 = Nord in alto).
+     * heading-up (0 = Nord in alto). Solo i [MAX_EDGE_DOTS] più vicini.
      */
     fun edgeDots(
         pois: List<Poi>, latitude: Double, longitude: Double,
@@ -64,7 +67,7 @@ object HudPoi {
             Location.distanceBetween(latitude, longitude, poi.latitude, poi.longitude, result)
             val distance = result[0]
             if (distance <= visibleRadiusM || distance > EDGE_RADIUS_M) return@mapNotNull null
-            EdgeDot(((result[1] - mapBearing).toFloat() + 360f) % 360f, poi.color)
-        }
+            distance to EdgeDot(((result[1] - mapBearing).toFloat() + 360f) % 360f, poi.color)
+        }.sortedBy { it.first }.take(MAX_EDGE_DOTS).map { it.second }
     }
 }

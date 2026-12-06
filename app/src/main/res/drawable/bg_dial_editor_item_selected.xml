@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voce selezionata nell'editor: riquadro scuro con contorno lime. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FF2C2D2E" />
+    <stroke android:width="2dp" android:color="#9BC25A" />
+    <corners android:radius="6dp" />
+</shape>

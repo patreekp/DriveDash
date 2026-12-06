@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pulsante tondo dell'HUD: disco scuro traslucido con bordo chiaro, come l'anello della minimappa. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="#99000000" />
+    <stroke android:width="2dp" android:color="#B7B4A8" />
+</shape>

@@ -78,18 +78,34 @@ class HudMinimapView @JvmOverloads constructor(
         addView(frame, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
-    /** Sempre quadrata: lato = il minore tra larghezza e altezza disponibili. */
+    /**
+     * Mappa a tutto schermo: niente cerchio né anello, occupa tutto lo spazio che le dà il
+     * layout (vedi HudFragment.setFullMap). Fuori da questa modalità è quadrata.
+     */
+    var fullScreen: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            frame.fullScreen = value
+            if (value) frame.edgeDots = emptyList()
+            requestLayout()
+        }
+
+    /** Quadrata (lato = il minore tra larghezza e altezza) tranne che a tutto schermo. */
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        if (fullScreen) {
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            return
+        }
         val size = minOf(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
         val exact = MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY)
         super.onMeasure(exact, exact)
     }
 
-    // Nessun gesto sulla minimappa: i tocchi non arrivano mai alla MapView, così lo swipe
-    // orizzontale tra le pagine del pager funziona anche partendo da sopra la mappa.
+    // Nessun gesto sulla mappa: i tocchi non arrivano mai alla MapView (lo swipe orizzontale
+    // tra le pagine del pager funziona anche partendo da sopra la mappa). Il tap semplice resta
+    // gestito da questa view (click listener di HudFragment: passa a tutto schermo).
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = true
-
-    override fun onTouchEvent(event: MotionEvent): Boolean = false
 
     fun start() {
         if (mapView != null) return
@@ -172,6 +188,7 @@ class HudMinimapView @JvmOverloads constructor(
      * dalla parte visibile: una tile z14 copre oltre un chilometro), poi agganciati all'anello.
      */
     private fun updateEdgeDots(loadedMap: MapboxMap, location: Location, zoom: Double) {
+        if (fullScreen) return
         val now = SystemClock.elapsedRealtime()
         if (now - poiRefreshedAt >= POI_REFRESH_MS) {
             poiRefreshedAt = now
@@ -196,10 +213,11 @@ class HudMinimapView @JvmOverloads constructor(
     }
 
     private fun detectStreet(loadedMap: MapboxMap) {
-        val c = width / 2f
-        val half = width * STREET_PROBE_HALF
+        val cx = width / 2f
+        val cy = height / 2f
+        val half = minOf(width, height) * STREET_PROBE_HALF
         val name = runCatching {
-            loadedMap.queryRenderedFeatures(RectF(c - half, c - half, c + half, c + half), STREET_PROBE_LAYER)
+            loadedMap.queryRenderedFeatures(RectF(cx - half, cy - half, cx + half, cy + half), STREET_PROBE_LAYER)
                 .firstNotNullOfOrNull { feature ->
                     feature.getStringProperty("name")?.takeIf { it.isNotBlank() }
                 }
