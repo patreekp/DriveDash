@@ -1,6 +1,7 @@
 package com.patreek.drivedash.obd.mock
 
 import com.patreek.drivedash.obd.gear.GearEstimator
+import kotlin.math.max
 import com.patreek.drivedash.obd.polling.ObdValue
 import kotlin.math.min
 import kotlin.random.Random
@@ -54,7 +55,6 @@ class MockObdDataGenerator {
             "ambient_air_temp" to ObdValue.Numeric(ambientTemp),
             "fuel_level" to ObdValue.Numeric(fuelLevel.coerceIn(0f, 100f))
         )
-        values["gear"] = GearEstimator.estimate(speedKmh, rpm)
         return values
     }
 
@@ -92,8 +92,12 @@ class MockObdDataGenerator {
         rpm = if (speedKmh < 1f) {
             850f + jitter(30f)
         } else {
-            // Rapporto approssimativo marcia/velocità, stessa logica euristica di GearEstimator.
-            (900f + speedKmh * 42f + (engineLoad - 30f) * 8f).coerceIn(700f, 5800f)
+            // Giri coerenti con i rapporti veri (la marcia la stima ObdPollingManager): marcia
+            // più alta che tiene il motore sopra ~1700 giri (più su se si accelera).
+            val minRpm = if (phase == DrivingPhase.ACCELERATING) 2600f else 1700f
+            val ratios = GearEstimator.TT_8J_S_TRONIC_KMH_PER_KRPM
+            val gear = ratios.indices.lastOrNull { speedKmh * 1000f / ratios[it] >= minRpm } ?: 0
+            max(900f, speedKmh * 1000f / ratios[gear]).coerceAtMost(6500f)
         }
     }
 

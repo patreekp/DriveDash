@@ -39,8 +39,15 @@ android {
         getByName("main") {
             java.srcDirs("src/main/kotlin")
         }
+        // Codice solo per la build di sviluppo (es. sonda ELM): mai incluso nella release.
+        getByName("debug") {
+            java.srcDirs("src/debug/kotlin")
+        }
         getByName("test") {
             java.srcDirs("src/test/kotlin")
+        }
+        getByName("testDebug") {
+            java.srcDirs("src/testDebug/kotlin")
         }
     }
 

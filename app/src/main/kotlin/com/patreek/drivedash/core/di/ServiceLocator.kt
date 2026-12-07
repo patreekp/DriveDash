@@ -15,6 +15,8 @@ import com.patreek.drivedash.home.carplay.data.GridConfigRepository
 import com.patreek.drivedash.home.carplay.data.IconBitmapCache
 import com.patreek.drivedash.home.carplay.drawer.InstalledAppsRepository
 import com.patreek.drivedash.obd.bluetooth.ElmBluetoothManager
+import com.patreek.drivedash.obd.gear.GearEstimator
+import com.patreek.drivedash.obd.gear.SharedPrefsGearCalibrationStore
 import com.patreek.drivedash.obd.pid.PidRegistry
 import com.patreek.drivedash.obd.polling.ObdPollingManager
 
@@ -92,6 +94,10 @@ object ServiceLocator {
     }
 
     val obdPollingManager: ObdPollingManager by lazy {
-        ObdPollingManager(elmBluetoothManager, pidRegistry)
+        ObdPollingManager(
+            elmBluetoothManager,
+            pidRegistry,
+            GearEstimator(store = SharedPrefsGearCalibrationStore(appContext)),
+        )
     }
 }

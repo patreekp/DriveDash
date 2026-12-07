@@ -1,6 +1,8 @@
 package com.patreek.drivedash.obd.polling
 
+import android.os.SystemClock
 import com.patreek.drivedash.obd.bluetooth.ElmBluetoothManager
+import com.patreek.drivedash.obd.gear.GearEstimator
 import com.patreek.drivedash.obd.mock.MockObdDataGenerator
 import com.patreek.drivedash.obd.parser.ElmResponseParser
 import com.patreek.drivedash.obd.pid.PidDefinition
@@ -42,7 +44,8 @@ private const val MIN_INTER_COMMAND_DELAY_MS = 20L
  */
 class ObdPollingManager(
     private val bluetoothManager: ElmBluetoothManager,
-    private val pidRegistry: PidRegistry
+    private val pidRegistry: PidRegistry,
+    private val gearEstimator: GearEstimator,
 ) {
 
     private val _snapshot = MutableSharedFlow<ObdSnapshot>(replay = 1, extraBufferCapacity = 1)
@@ -66,31 +69,50 @@ class ObdPollingManager(
 
     private suspend fun CoroutineScope.runMockLoop() {
         val generator = MockObdDataGenerator()
+        // Stimatore separato e senza salvataggio: i dati finti non devono toccare la taratura vera.
+        val mockGearEstimator = GearEstimator()
         while (isActive) {
-            _snapshot.emit(generator.nextSnapshot())
+            val values = generator.nextSnapshot().toMutableMap()
+            val speed = (values[SPEED_ID] as? ObdValue.Numeric)?.value
+            val rpm = (values[RPM_ID] as? ObdValue.Numeric)?.value
+            values[GEAR_ID] = mockGearEstimator.update(speed, rpm, SystemClock.elapsedRealtime())
+            _snapshot.emit(values)
             delay(MOCK_TICK_INTERVAL_MS)
         }
     }
 
+    /**
+     * Giri e velocità si leggono sempre uno subito dopo l'altro, e due volte per giro: la stima
+     * della marcia ha bisogno di una coppia letta nello stesso istante (in accelerazione, con i
+     * PID a un secondo di distanza, il rapporto velocità/giri non corrispondeva a nessuna marcia).
+     */
     private suspend fun CoroutineScope.runRealLoop() {
         val definitions = pidRegistry.getAll()
         val realPids = definitions.filter { !it.isComputed }
         val computedPids = definitions.filter { it.isComputed }
+        val rpmPid = realPids.firstOrNull { it.id == RPM_ID }
+        val speedPid = realPids.firstOrNull { it.id == SPEED_ID }
+        val others = realPids - setOfNotNull(rpmPid, speedPid)
+        val half = (others.size + 1) / 2
+        val cycle = buildList {
+            add(null); addAll(others.take(half))
+            add(null); addAll(others.drop(half))
+        }
 
         while (isActive) {
-            for (pid in realPids) {
+            for (pid in cycle) {
                 if (!isActive) break
-                val mode = pid.mode ?: continue
-                val pidHex = pid.pidHex ?: continue
-                val raw = bluetoothManager.sendCommand(pid.requestCommand ?: continue)
-                if (raw != null) {
-                    val parsed = ElmResponseParser.parse(raw, mode, pidHex)
-                    val formula = pid.formula as? PidFormula.Linear
-                    if (parsed != null && formula != null) {
-                        PidFormulaEvaluator.evaluateLinear(parsed.dataBytes, formula)?.let { value ->
-                            lastValues[pid.id] = ObdValue.Numeric(value)
-                        }
+                if (pid == null) {
+                    if (rpmPid == null || speedPid == null) continue
+                    val rpmRead = readPid(rpmPid)
+                    val speedRead = readPid(speedPid)
+                    if (rpmRead && speedRead) {
+                        val speed = (lastValues[SPEED_ID] as? ObdValue.Numeric)?.value
+                        val rpm = (lastValues[RPM_ID] as? ObdValue.Numeric)?.value
+                        lastValues[GEAR_ID] = gearEstimator.update(speed, rpm, SystemClock.elapsedRealtime())
                     }
+                } else {
+                    readPid(pid)
                 }
                 updateComputedValues(computedPids)
                 _snapshot.emit(lastValues.toMap())
@@ -99,9 +121,23 @@ class ObdPollingManager(
         }
     }
 
+    /** Legge un PID e aggiorna lastValues; true se è arrivato un valore valido. */
+    private suspend fun readPid(pid: PidDefinition): Boolean {
+        val mode = pid.mode ?: return false
+        val pidHex = pid.pidHex ?: return false
+        val raw = bluetoothManager.sendCommand(pid.requestCommand ?: return false) ?: return false
+        val parsed = ElmResponseParser.parse(raw, mode, pidHex) ?: return false
+        val formula = pid.formula as? PidFormula.Linear ?: return false
+        val value = PidFormulaEvaluator.evaluateLinear(parsed.dataBytes, formula) ?: return false
+        lastValues[pid.id] = ObdValue.Numeric(value)
+        return true
+    }
+
     private fun updateComputedValues(computedPids: List<PidDefinition>) {
         for (pid in computedPids) {
             val formula = pid.formula as? PidFormula.Computed ?: continue
+            // La marcia si aggiorna solo sulle coppie giri/velocità appena lette (vedi sopra).
+            if (formula.computedId == GearEstimator.COMPUTED_ID) continue
             val inputs = formula.inputs.associateWith { lastValues[it] }
             lastValues[pid.id] = ComputedPidResolvers.resolve(formula.computedId, inputs)
         }
@@ -110,5 +146,12 @@ class ObdPollingManager(
     fun stop() {
         pollingJob?.cancel()
         pollingJob = null
+        gearEstimator.flush()
+    }
+
+    private companion object {
+        const val RPM_ID = "engine_rpm"
+        const val SPEED_ID = "vehicle_speed"
+        const val GEAR_ID = "gear"
     }
 }
