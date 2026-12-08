@@ -16,7 +16,6 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.patreek.drivedash.R
 import com.patreek.drivedash.core.di.ServiceLocator
-import com.patreek.drivedash.core.prefs.DashLogo
 import com.patreek.drivedash.core.util.applyOrientationPreference
 import com.patreek.drivedash.databinding.ActivityDialEditorBinding
 import com.patreek.drivedash.hud.dial.DialColor
@@ -29,15 +28,14 @@ import com.patreek.drivedash.hud.dial.DialTheme
  * delle opzioni. Ogni scelta si salva subito.
  *
  * Schede: tema del quadrante, colore di sfondo, colore del quadrante (tacche e numeri), colore
- * della lancetta, logo della dash OBD (Nessuno/Audi; le altre marche visibili ma disabilitate).
+ * della lancetta. Il logo della dash OBD si sceglie nell'editor della dash (DashEditorActivity).
  */
 class DialEditorActivity : AppCompatActivity() {
 
-    private enum class Tab(val label: String) { THEME("THEME"), BACKGROUND("BACKGROUND"), DIAL("DIAL"), NEEDLE("NEEDLE"), LOGO("DASH LOGO") }
+    private enum class Tab(val label: String) { THEME("THEME"), BACKGROUND("BACKGROUND"), DIAL("DIAL"), NEEDLE("NEEDLE") }
 
     private lateinit var binding: ActivityDialEditorBinding
     private val dialRepository = ServiceLocator.hudDialPreferenceRepository
-    private val logoRepository = ServiceLocator.dashLogoPreferenceRepository
     private var style = DialStyle()
     private var tab = Tab.THEME
     private var demo: ValueAnimator? = null
@@ -101,13 +99,6 @@ class DialEditorActivity : AppCompatActivity() {
         renderTabs()
         renderOptions()
         renderTitle()
-        val logoTab = tab == Tab.LOGO
-        binding.preview.visibility = if (logoTab) View.INVISIBLE else View.VISIBLE
-        binding.logoPreview.visibility = if (logoTab) View.VISIBLE else View.GONE
-        if (logoTab) {
-            val res = logoRepository.get().darkRes
-            if (res != null) binding.logoPreview.setImageResource(res) else binding.logoPreview.setImageDrawable(null)
-        }
     }
 
     private fun renderTabs() {
@@ -126,7 +117,6 @@ class DialEditorActivity : AppCompatActivity() {
             Tab.BACKGROUND -> "BACKGROUND\n${style.background.label}"
             Tab.DIAL -> "DIAL\n${style.dial.label}"
             Tab.NEEDLE -> "NEEDLE\n${style.needle.label}"
-            Tab.LOGO -> "DASH LOGO\n${logoLabel(logoRepository.get())}"
         }
     }
 
@@ -142,18 +132,6 @@ class DialEditorActivity : AppCompatActivity() {
             Tab.BACKGROUND -> colorRow(style.background) { update(style.copy(background = it)) }
             Tab.DIAL -> colorRow(style.dial) { update(style.copy(dial = it)) }
             Tab.NEEDLE -> colorRow(style.needle) { update(style.copy(needle = it)) }
-            Tab.LOGO -> {
-                val current = logoRepository.get()
-                DashLogo.values().forEach { logo ->
-                    row.addView(label(logoLabel(logo), selected = logo == current, enabled = true, size = 17f) {
-                        logoRepository.set(logo)
-                        render()
-                    }, chipParams())
-                }
-                DashLogo.UPCOMING_BRANDS.forEach { brand ->
-                    row.addView(label(brand.uppercase(), selected = false, enabled = false, size = 17f) {}, chipParams())
-                }
-            }
         }
     }
 
@@ -174,11 +152,6 @@ class DialEditorActivity : AppCompatActivity() {
         renderOptions()
         renderTitle()
         binding.optionsScroll.post { binding.optionsScroll.scrollTo(scrollX, 0) }
-    }
-
-    private fun logoLabel(logo: DashLogo) = when (logo) {
-        DashLogo.NONE -> "NONE"
-        DashLogo.AUDI -> "AUDI"
     }
 
     // ------------------------------------------------------------------ widget

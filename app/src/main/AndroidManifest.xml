@@ -111,6 +111,12 @@
             android:theme="@style/Theme.DriveDash.Main" />
 
         <activity
+            android:name=".obd.editor.DashEditorActivity"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.DriveDash.Main" />
+
+        <activity
             android:name=".home.carplay.calendar.CalendarActivity"
             android:exported="false"
             android:screenOrientation="landscape"

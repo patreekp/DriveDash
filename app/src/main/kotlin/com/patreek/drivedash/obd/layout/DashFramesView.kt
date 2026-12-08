@@ -23,6 +23,14 @@ class DashFramesView(context: Context, private val layout: DashboardLayout) : Vi
             invalidate()
         }
 
+    /** Etichette che sostituiscono quelle del JSON (boxId -> testo), es. dopo un cambio di
+     * valore nell'editor. "" = cornice chiusa, senza etichetta. */
+    var labelOverrides: Map<String, String> = emptyMap()
+        set(value) {
+            field = value
+            invalidate()
+        }
+
     private val stroke = Paint().apply { style = Paint.Style.FILL }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = ResourcesCompat.getFont(context, R.font.montserrat_medium)
@@ -35,7 +43,8 @@ class DashFramesView(context: Context, private val layout: DashboardLayout) : Vi
         if (w <= 0f || h <= 0f) return
         val s = layout.frameStroke / 100f * h
 
-        layout.frames.values.forEach { frame ->
+        layout.frames.forEach { (id, frame) ->
+            val label = labelOverrides[id] ?: frame.label
             val left = frame.rect.x / 100f * w
             val top = frame.rect.y / 100f * h
             val right = left + frame.rect.w / 100f * w
@@ -44,12 +53,12 @@ class DashFramesView(context: Context, private val layout: DashboardLayout) : Vi
             // Etichetta: larghezza reale del testo (inchiostro) + margine proporzionale al font.
             val size = frame.labelSize / 100f * h
             text.textSize = size
-            text.getTextBounds(frame.label, 0, frame.label.length, bounds)
+            text.getTextBounds(label, 0, label.length, bounds)
             val center = left + (right - left) * frame.labelAnchor
             val half = bounds.width() / 2f
             val pad = size * LABEL_PAD_RATIO
-            val gapLeft = if (frame.label.isEmpty()) right else center - half - pad
-            val gapRight = if (frame.label.isEmpty()) right else center + half + pad
+            val gapLeft = if (label.isEmpty()) right else center - half - pad
+            val gapRight = if (label.isEmpty()) right else center + half + pad
 
             // Lati come rettangoli pieni (stessa resa a scatti di pixel dei PNG originali).
             canvas.drawRect(left, top, left + s, bottom, stroke)
@@ -58,9 +67,9 @@ class DashFramesView(context: Context, private val layout: DashboardLayout) : Vi
             canvas.drawRect(left, top, gapLeft, top + s, stroke)
             canvas.drawRect(gapRight, top, right, top + s, stroke)
 
-            if (frame.label.isNotEmpty()) {
+            if (label.isNotEmpty()) {
                 val baseline = top + s / 2f + frame.labelBaseline * size
-                canvas.drawText(frame.label, center - half - bounds.left, baseline, text)
+                canvas.drawText(label, center - half - bounds.left, baseline, text)
             }
         }
     }

@@ -54,6 +54,22 @@
 
     </LinearLayout>
 
+    <!-- In alto a destra (come sull'HUD): apre l'editor della dash (valori dei riquadri, logo). -->
+    <ImageButton
+        android:id="@+id/openEditor"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="12dp"
+        android:background="@drawable/bg_hud_round_button"
+        android:contentDescription="@string/dash_open_editor"
+        android:padding="11dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_settings"
+        app:tint="#EDEBE4"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <!-- Stesso pill a puntini della home CarPlay (puntini popolati da ObdDashboardFragment):
          pagine home + questa dash, ultimo selezionato — rende evidente che swipando si torna
          alla home. -->

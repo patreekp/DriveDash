@@ -67,6 +67,10 @@
     <string name="hud_exit_full_map">Torna alla minimappa</string>
     <string name="hud_open_dial_editor">Personalizza strumenti</string>
     <string name="dial_editor_back">Indietro</string>
+    <string name="dash_open_editor">Personalizza dash</string>
+    <string name="dash_editor_hint">TAP A BOX OR THE LOGO TO CHANGE IT</string>
+    <string name="dash_editor_box_title">BOX: %1$s</string>
+    <string name="dash_editor_logo_title">DASH LOGO</string>
     <string name="hud_map_attribution">© OpenStreetMap contributors · OpenFreeMap</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_light">Chiaro</string>

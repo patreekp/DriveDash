@@ -3,6 +3,7 @@ package com.patreek.drivedash.core.di
 import android.content.Context
 import com.patreek.drivedash.core.prefs.BuiltInTileIconPreferenceRepository
 import com.patreek.drivedash.core.prefs.CarPlayIconSizePreferenceRepository
+import com.patreek.drivedash.core.prefs.DashFieldBindingRepository
 import com.patreek.drivedash.core.prefs.DashLogoPreferenceRepository
 import com.patreek.drivedash.core.prefs.HudDialPreferenceRepository
 import com.patreek.drivedash.core.prefs.HomePreferenceRepository
@@ -59,6 +60,10 @@ object ServiceLocator {
 
     val dashLogoPreferenceRepository: DashLogoPreferenceRepository by lazy {
         DashLogoPreferenceRepository(appContext)
+    }
+
+    val dashFieldBindingRepository: DashFieldBindingRepository by lazy {
+        DashFieldBindingRepository(appContext)
     }
 
     val hudDialPreferenceRepository: HudDialPreferenceRepository by lazy {
