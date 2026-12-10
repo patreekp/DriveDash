@@ -24,6 +24,14 @@ class GearEstimatorTest {
         }
     }
 
+    @Test fun valori_reali_del_tt() {
+        // Numeri assoluti, non derivati dalla tabella: con i rapporti della Golf GTI la 4ª
+        // dava "-" e la 5ª "4". 4ª a 70 km/h ≈ 2620 giri, 5ª a 90 ≈ 2520, 6ª a 130 ≈ 3070.
+        assertEquals("4", GearEstimator().update(70f, 2620f, 0).value)
+        assertEquals("5", GearEstimator().update(90f, 2520f, 0).value)
+        assertEquals("6", GearEstimator().update(130f, 3070f, 0).value)
+    }
+
     @Test fun sport_regimi_alti_stessa_marcia() {
         // In S la stessa marcia a 5500 giri invece che 2000: il rapporto non cambia.
         val estimator = GearEstimator()

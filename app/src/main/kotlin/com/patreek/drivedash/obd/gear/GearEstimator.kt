@@ -123,11 +123,14 @@ class GearEstimator(
 
         /**
          * Audi TT 8J 2.0 TFSI trazione anteriore, S tronic 6 marce (DQ250 / 02E):
-         * rapporti 3.462, 2.050, 1.300, 0.902, 0.914, 0.756; coppie finali 4.118 (1ª-4ª) e
+         * rapporti 3.462, 2.150, 1.464, 1.079, 1.094, 0.921; coppie finali 4.118 (1ª-4ª) e
          * 3.043 (5ª-6ª); circonferenza ruota ~1.98 m. km/h per 1000 giri =
-         * 1000 / (rapporto × finale) × 1.98 × 0.06. Valori di partenza: la taratura li corregge.
+         * 1000 / (rapporto × finale) × 1.98 × 0.06 (6ª a 130 km/h ≈ 3070 giri).
+         * Valori di partenza: la taratura li corregge.
+         * NB: i rapporti della Golf GTI (2.050, 1.300, 0.902, 0.914, 0.756) NON vanno bene per il
+         * TT: con quelli la 4ª vera cadeva tra due marce ("-") e la 5ª veniva letta come 4ª.
          */
-        val TT_8J_S_TRONIC_KMH_PER_KRPM = floatArrayOf(8.33f, 14.07f, 22.19f, 31.98f, 42.71f, 51.64f)
+        val TT_8J_S_TRONIC_KMH_PER_KRPM = floatArrayOf(8.33f, 13.42f, 19.71f, 26.74f, 35.69f, 42.39f)
 
         private const val DASH = "-"
         private const val NEUTRAL = "N"
