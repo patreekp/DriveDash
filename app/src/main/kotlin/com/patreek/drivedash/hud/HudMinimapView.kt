@@ -1,7 +1,6 @@
 package com.patreek.drivedash.hud
 
 import android.content.Context
-import android.graphics.RectF
 import android.location.Location
 import android.os.SystemClock
 import android.util.AttributeSet
@@ -17,6 +16,7 @@ import com.mapbox.mapboxsdk.maps.MapboxMapOptions
 import com.mapbox.mapboxsdk.maps.Style
 import com.mapbox.mapboxsdk.style.expressions.Expression
 import com.mapbox.mapboxsdk.style.sources.VectorSource
+import com.patreek.drivedash.core.location.RoadSnapper
 import com.patreek.drivedash.home.androidauto.map.MapTileCacheManager
 
 private const val STYLE_ASSET = "hud_minimap_style.json"
@@ -27,10 +27,8 @@ private const val MAX_FPS = 30
 private const val CAMERA_EASE_MS = 1000
 // Sotto questa velocità il bearing GPS è rumore (da fermi gira a caso): si tiene l'ultimo.
 private const val HEADING_MIN_SPEED_KMH = 5f
-// Layer quasi invisibile dello stile (transportation_name) da cui si legge il nome della via.
-private const val STREET_PROBE_LAYER = "street-name-probe"
-// Semi-lato del quadrato interrogato attorno all'auto, in frazione del lato della mappa.
-private const val STREET_PROBE_HALF = 0.03f
+// Il nome della via arriva da RoadSnapper, che legge anche il layer quasi invisibile
+// "street-name-probe" dello stile (transportation_name, con i nomi).
 // Letture consecutive uguali prima di considerare la via "cambiata": evita sfarfallii agli incroci.
 private const val STREET_CONFIRMATIONS = 2
 // Sorgente vettoriale dello stile e intervallo di rilettura dei punti di interesse dalle tile.
@@ -60,6 +58,7 @@ class HudMinimapView @JvmOverloads constructor(
     private var candidateStreet: String? = null
     private var candidateCount = 0
     private var currentStreet: String? = null
+    private val roadSnapper = RoadSnapper()
 
     private var pois: List<HudPoi.Poi> = emptyList()
     private var poiRefreshedAt = 0L
@@ -152,10 +151,19 @@ class HudMinimapView @JvmOverloads constructor(
         frame.hasFix = false
     }
 
-    fun updatePosition(location: Location) {
-        val speedKmh = if (location.hasSpeed()) location.speed * 3.6f else 0f
-        if (location.hasBearing() && speedKmh >= HEADING_MIN_SPEED_KMH) {
-            bearing = location.bearing.toDouble()
+    fun updatePosition(rawLocation: Location) {
+        val speedKmh = if (rawLocation.hasSpeed()) rawLocation.speed * 3.6f else 0f
+        // GPS impreciso: posizione agganciata alla strada percorsa (vedi RoadSnapper), se la
+        // mappa è pronta; al primo fix, prima che lo stile sia caricato, si usa quello grezzo.
+        val snap = map?.takeIf { styleLoaded }?.let { roadSnapper.snap(it, rawLocation) }
+        val location = snap?.location ?: rawLocation
+        val heading = if (snap != null) roadSnapper.heading else null
+        if (snap?.snapped == true && location.hasBearing()) {
+            bearing = location.bearing.toDouble() // direzione della strada: niente oscillazioni
+        } else if (heading != null) {
+            bearing = heading.toDouble()
+        } else if (rawLocation.hasBearing() && speedKmh >= HEADING_MIN_SPEED_KMH) {
+            bearing = rawLocation.bearing.toDouble()
         }
         val zoom = HudMath.zoomForSpeed(speedKmh)
         val camera = CameraPosition.Builder()
@@ -179,7 +187,7 @@ class HudMinimapView @JvmOverloads constructor(
             // fittizie a ogni fix (l'easing di default rallenta a inizio/fine di ogni tratto).
             loadedMap.easeCamera(update, CAMERA_EASE_MS, false)
         }
-        detectStreet(loadedMap)
+        snap?.street?.let { confirmStreet(it) }
         updateEdgeDots(loadedMap, location, zoom)
     }
 
@@ -212,16 +220,8 @@ class HudMinimapView @JvmOverloads constructor(
             .distinctBy { Triple((it.latitude * 1e5).toLong(), (it.longitude * 1e5).toLong(), it.color) }
     }
 
-    private fun detectStreet(loadedMap: MapboxMap) {
-        val cx = width / 2f
-        val cy = height / 2f
-        val half = minOf(width, height) * STREET_PROBE_HALF
-        val name = runCatching {
-            loadedMap.queryRenderedFeatures(RectF(cx - half, cy - half, cx + half, cy + half), STREET_PROBE_LAYER)
-                .firstNotNullOfOrNull { feature ->
-                    feature.getStringProperty("name")?.takeIf { it.isNotBlank() }
-                }
-        }.getOrNull() ?: return
+    /** Nome della via scelto dal map matching (distanza + direzione di marcia + continuità). */
+    private fun confirmStreet(name: String) {
         if (name == candidateStreet) candidateCount++ else {
             candidateStreet = name
             candidateCount = 1

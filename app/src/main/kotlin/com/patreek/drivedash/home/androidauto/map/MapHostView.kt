@@ -3,8 +3,13 @@ package com.patreek.drivedash.home.androidauto.map
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.os.Bundle
+import android.os.Looper
 import android.util.AttributeSet
 import android.util.Log
 import android.widget.FrameLayout
@@ -27,12 +32,14 @@ import com.mapbox.mapboxsdk.maps.Style
 import com.mapbox.mapboxsdk.style.expressions.Expression
 import com.mapbox.mapboxsdk.style.layers.FillExtrusionLayer
 import com.mapbox.mapboxsdk.style.layers.PropertyFactory
+import com.patreek.drivedash.core.location.RoadSnapper
 
 private const val TAG = "MapHostView"
 private const val DEFAULT_ZOOM = 16.0
 private const val DEFAULT_TILT = 55.0 // vista inclinata/isometrica, stile Android Auto
 private const val LIGHT_STREET_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty" // ha già edifici 3D
 private const val DARK_STREET_STYLE_URL = "https://tiles.openfreemap.org/styles/dark" // edifici 3D aggiunti via codice
+private const val GPS_MIN_INTERVAL_MS = 500L
 private const val SATELLITE_STYLE_ASSET = "asset://satellite_style.json"
 
 private const val BUILDINGS_LAYER_ID = "car-launcher-buildings-3d"
@@ -59,6 +66,20 @@ class MapHostView @JvmOverloads constructor(
     private var currentStreetStyleUrl = LIGHT_STREET_STYLE_URL
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+
+    // Il pallino non usa il motore di posizione di MapLibre (GPS grezzo): i fix passano da
+    // RoadSnapper, che li aggancia alla strada percorsa, e arrivano con forceLocationUpdate.
+    private val roadSnapper = RoadSnapper()
+    private var gpsListening = false
+    private val locationListener = object : LocationListener {
+        override fun onLocationChanged(location: Location) = onRawLocation(location)
+
+        // Necessari sotto API 29 (metodi astratti nelle versioni precedenti dell'interfaccia).
+        @Deprecated("Deprecated in Java")
+        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+        override fun onProviderEnabled(provider: String) {}
+        override fun onProviderDisabled(provider: String) {}
+    }
 
     private val _availability = MutableStateFlow<MapAvailabilityState>(MapAvailabilityState.Loading)
     val availability: StateFlow<MapAvailabilityState> = _availability
@@ -162,19 +183,62 @@ class MapHostView @JvmOverloads constructor(
         val locationComponent = map.locationComponent
         if (!locationComponent.isLocationComponentActivated) {
             locationComponent.activateLocationComponent(
-                LocationComponentActivationOptions.builder(context, style).build()
+                LocationComponentActivationOptions.builder(context, style)
+                    .useDefaultLocationEngine(false)
+                    .build()
             )
         }
         locationComponent.isLocationComponentEnabled = true
         // Segue la posizione come in Android Auto: il pallino resta centrato mentre si guida.
         locationComponent.cameraMode = CameraMode.TRACKING
-        locationComponent.renderMode = RenderMode.COMPASS
+        // Freccia orientata con la direzione di marcia (agganciata alla strada), non con la
+        // bussola: sul head unit il magnetometro è inaffidabile o assente.
+        locationComponent.renderMode = RenderMode.GPS
+        startGps()
+    }
+
+    @SuppressLint("MissingPermission") // enableMyLocation è chiamato solo con il permesso
+    private fun startGps() {
+        if (gpsListening) return
+        val manager = context.getSystemService<LocationManager>() ?: return
+        try {
+            manager.requestLocationUpdates(
+                LocationManager.GPS_PROVIDER, GPS_MIN_INTERVAL_MS, 0f, locationListener, Looper.getMainLooper()
+            )
+            gpsListening = true
+            lastKnownLocation(manager)?.let { onRawLocation(it) }
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Permesso posizione mancante", e)
+        } catch (e: IllegalArgumentException) {
+            Log.w(TAG, "Nessun provider GPS", e)
+        }
+    }
+
+    private fun stopGps() {
+        if (!gpsListening) return
+        gpsListening = false
+        context.getSystemService<LocationManager>()?.removeUpdates(locationListener)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun lastKnownLocation(manager: LocationManager): Location? =
+        listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+            .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
+            .maxByOrNull { it.time }
+
+    private fun onRawLocation(raw: Location) {
+        val map = mapLibreMap ?: return
+        val component = map.locationComponent
+        if (!component.isLocationComponentActivated || !component.isLocationComponentEnabled) return
+        val location = if (satelliteMode || map.style == null) raw else roadSnapper.snap(map, raw).location
+        component.forceLocationUpdate(location)
     }
 
     fun disableMyLocation() {
         pendingEnableMyLocation = false
         locationEnabled = false
-        mapLibreMap?.locationComponent?.isLocationComponentEnabled = false
+        stopGps()
+        mapLibreMap?.locationComponent?.takeIf { it.isLocationComponentActivated }?.isLocationComponentEnabled = false
     }
 
     fun toggleMapStyle() {
@@ -199,6 +263,7 @@ class MapHostView @JvmOverloads constructor(
     }
 
     fun onPauseMap() {
+        stopGps() // riparte con enableMyLocation() in onStart/onResume
         mapView?.onPause()
         mapView?.onStop()
     }
